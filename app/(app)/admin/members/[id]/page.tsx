@@ -120,10 +120,11 @@ export default async function AdminMemberPage({ params }: { params: { id: string
             <dd>{m.company || "–"}</dd>
             <dt className="mt-2 text-text-muted">Obor</dt>
             <dd>{m.obor || "–"}</dd>
-            {!locked && (
+            {!locked && can(session, "members.company") && (
               <dd>
                 <EditMemberCompanyForm
                   memberId={m.id}
+                  memberName={m.name}
                   initialCompany={m.company ?? null}
                   initialObor={m.obor ?? null}
                 />

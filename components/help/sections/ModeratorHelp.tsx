@@ -28,6 +28,8 @@ interface ModeratorHelpProps {
   medical?: boolean;
   /** iter-049: právo `situations.manage`: sekce „Klientské situace pro vedení“. */
   situations?: boolean;
+  /** iter-051: právo `members.company`: sekce „Firma a obor člena“. */
+  company?: boolean;
   /** iter-042: nastavení chapteru (den a začátek schůzky, zapnuté části). Bez něj platí výchozí stav. */
   settings?: ChapterSettings;
 }
@@ -44,6 +46,7 @@ export function ModeratorHelp({
   semaforCommittee = false,
   medical = false,
   situations = false,
+  company = false,
   settings = DEFAULT_CHAPTER_SETTINGS,
 }: ModeratorHelpProps = {}) {
   const sources = bonusSources(settings);
@@ -55,6 +58,14 @@ export function ModeratorHelp({
           title="Medical"
           intro={`${MEDICAL_TEXTS.intro} Nastavíte ho v menu Členové: u člena zvolte datum „Medical do“ a uložte, „Zrušit medical“ ho vypne.`}
           note="Medical vidí vedení a správci docházky. Ostatní členové vidí jen omluvu a počet absencí."
+        />
+      )}
+
+      {company && (
+        <HelpSection
+          title="Firma a obor člena"
+          intro="V menu Členové najdete blok Firma a obor. U člena klikněte na Upravit, změňte firmu nebo obor a uložte. Změna se hned ukáže v Burze, v Klientských situacích a v exportu seznamu u schůzky."
+          note="Jméno, e-mail a datum vstupu mění admin, Prezident a Viceprezident. Účet admina mění jen admin."
         />
       )}
 
@@ -449,7 +460,7 @@ export function ModeratorHelp({
 
       <HelpSection
         title="Co dělá jen admin"
-        intro="Člen výboru a moderátor nespravují členy ani funkce, nedeaktivují členy, nemažou hosty, schůzky ani akce a nepřejmenovávají ani nemažou kategorie. Z hesel mohou jen poslat členovi odkaz pro nové heslo. To dělá admin, Prezident a Viceprezident. V sekci Admin vidí moderátor a Člen výboru jen Členové, a v nich seznam Hesla členů. Kategorie a Nastavení chapteru vidí jen admin, Prezident a Viceprezident. Přidělování admina a funkcí, odkaz ke zkopírování a změny v účtu admina dělá jen admin."
+        intro="Člen výboru a moderátor nespravují členy ani funkce, nedeaktivují členy, nemažou hosty, schůzky ani akce a nepřejmenovávají ani nemažou kategorie. Z údajů členů mohou upravit jen firmu a obor. Z hesel mohou jen poslat členovi odkaz pro nové heslo. Ostatní správu členů a hesel dělá admin, Prezident a Viceprezident. V sekci Admin vidí moderátor a Člen výboru jen Členové, a v nich seznam Hesla členů a blok Firma a obor. Kategorie a Nastavení chapteru vidí jen admin, Prezident a Viceprezident. Přidělování admina a funkcí, odkaz ke zkopírování a změny v účtu admina dělá jen admin."
       />
       </>
       )}

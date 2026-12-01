@@ -61,6 +61,8 @@ export const KIND_LABELS: Record<string, string> = {
   "access.magic-link-revoked": "Zneplatnění odkazu",
   "access.functions-changed": "Změna funkcí",
   "access.email-changed": "Změna e-mailu vedení",
+  // iter-051 (gate Q7 B)
+  "access.company-changed": "Změna firmy a oboru",
   // iter-038 (arch 14)
   "access.attendance-manager-changed": "Změna správce docházky",
   "attendance.history-edited": "Oprava docházky",

@@ -37,7 +37,8 @@ export default async function AppLayout({
     members:
       can(session, "members.manage") ||
       can(session, "access.password_reset") ||
-      can(session, "members.medical"),
+      can(session, "members.medical") ||
+      can(session, "members.company"),
     categories: can(session, "categories.manage"),
     // iter-046 (P1): sekce Účet pro každého přihlášeného, heslo smí mít každý člen.
     settings: true,

@@ -18,12 +18,15 @@ import {
 import { clearHelpNotesForRecipient } from "@/lib/db/queries/burza";
 import { getManagerContext } from "@/lib/db/queries/member-status";
 import { getMemberFunctionId } from "@/lib/db/queries/member-functions";
+import { normalizeCompanyText } from "@/lib/members/company-text";
 import { isMemberActive, pragueToday } from "@/lib/members/activity";
 import { generateMagicToken, generateMagicTokenAs } from "@/lib/auth/magic";
 import { sendMagicLinkEmail } from "@/lib/email/resend";
 import { logOpsEvent } from "@/lib/ops/event-log";
 import type { ActionResult } from "@/lib/types";
 
+/** iter-051 (gate Q9 A): nejvýš tolik znaků smí mít firma a obor zvlášť (jen v `updateMemberCompanyAction`). */
+const MEMBER_COMPANY_MAX = 200;
 const EMAIL_TAKEN_TEXT = "Tenhle e-mail už má jiný člen.";
 /** iter-037 (gate sekce 5, T-003b): neaktivnímu členovi odkaz neposíláme. */
 const INACTIVE_NO_LINK_TEXT = "Neaktivnímu členovi odkaz neposíláme.";
@@ -207,17 +210,29 @@ export async function sendMagicLinkEmailAction(
 }
 
 /**
- * Update company and obor for a member. Requires admin role.
+ * Update company and obor for a member. Requires the `members.company`
+ * permission (iter-051, gate Q1 A, Q2 A): moderátor, Člen výboru, Prezident,
+ * Viceprezident a admin. Účet admina mění jen admin (`adminTargetError`).
+ * Každé pole smí mít nejvýš `MEMBER_COMPANY_MAX` znaků (gate Q9 A).
  */
 export async function updateMemberCompanyAction(
   memberId: string,
   company: string,
   obor: string
 ): Promise<ActionResult> {
-  const auth = await requirePermission("members.manage");
+  const auth = await requirePermission("members.company");
   if (!auth.success) return auth;
 
   try {
+    const newCompany = normalizeCompanyText(company);
+    const newObor = normalizeCompanyText(obor);
+    if (newCompany !== null && newCompany.length > MEMBER_COMPANY_MAX) {
+      return { success: false, error: `Firma smí mít nejvýš ${MEMBER_COMPANY_MAX} znaků.` };
+    }
+    if (newObor !== null && newObor.length > MEMBER_COMPANY_MAX) {
+      return { success: false, error: `Obor smí mít nejvýš ${MEMBER_COMPANY_MAX} znaků.` };
+    }
+
     const memberData = await getMemberById(memberId);
     if (!memberData) {
       return { success: false, error: "Člen nebyl nalezen." };
@@ -228,11 +243,35 @@ export async function updateMemberCompanyAction(
 
     const changed = await dbUpdateMemberCompany(
       memberId,
-      company.trim() || null,
-      obor.trim() || null,
+      newCompany,
+      newObor,
       auth.session.memberId
     );
     if (!changed) return { success: false, error: ADMIN_ONLY_MESSAGE };
+
+    // iter-051 (gate Q7 B, změna 6): záznam jen při skutečné změně, bez hodnot,
+    // ve vlastním try/catch, aby chyba logu nevrátila „nepodařilo se uložit“
+    // po uloženém zápisu (LL-011).
+    if (
+      newCompany !== (memberData.company?.trim() || null) ||
+      newObor !== (memberData.obor?.trim() || null)
+    ) {
+      try {
+        await logOpsEvent({
+          runId: randomUUID(),
+          seq: 1,
+          source: "gui",
+          kind: "access.company-changed",
+          severity: "info",
+          actor: auth.session.name,
+          memberId: memberData.id,
+          memberName: memberData.name,
+          message: "Firma a obor změněny.",
+        });
+      } catch (err) {
+        console.error(`[updateMemberCompanyAction] ops log failed: ${err instanceof Error ? err.name : typeof err}`);
+      }
+    }
 
     revalidatePath("/admin/members");
     return { success: true };

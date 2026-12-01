@@ -31,6 +31,8 @@ interface HelpPageProps {
   showMedicalHelp?: boolean;
   /** iter-049: právo `situations.manage` (sekce Klientské situace v nápovědě pro vedení). */
   showSituationsHelp?: boolean;
+  /** iter-051: právo `members.company` (sekce Firma a obor člena v nápovědě pro vedení). */
+  showCompanyHelp?: boolean;
   /**
    * iter-042: nastavení chapteru. Vypnutý Master mind, Burza a Semafor v nápovědě
    * zmizí (sekce i věty o nich), den a začátek schůzky se berou odsud.
@@ -54,6 +56,7 @@ export function HelpPage({
   showSemaforCommitteeHelp = false,
   showMedicalHelp = false,
   showSituationsHelp = false,
+  showCompanyHelp = false,
   settings = DEFAULT_CHAPTER_SETTINGS,
   canManageSettings = false,
 }: HelpPageProps) {
@@ -64,7 +67,7 @@ export function HelpPage({
       label: "Pro člena",
       content: <MemberHelp settings={settings} />,
     },
-    ...(showLeadershipHelp || showAttendanceHelp || showInternalMeetingHelp || showMedicalHelp || showSituationsHelp || semaforHelp
+    ...(showLeadershipHelp || showAttendanceHelp || showInternalMeetingHelp || showMedicalHelp || showSituationsHelp || showCompanyHelp || semaforHelp
       ? [
           {
             id: "moderator",
@@ -82,6 +85,7 @@ export function HelpPage({
                 semaforCommittee={showSemaforCommitteeHelp}
                 medical={showMedicalHelp}
                 situations={showSituationsHelp}
+                company={showCompanyHelp}
                 settings={settings}
               />
             ),
