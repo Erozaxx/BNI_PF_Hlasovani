@@ -43,8 +43,8 @@ function declaration(src: string, name: string): string {
 // R1
 test("R1. právo je v katalogu (30, iter-044 přidala semafor.points), delegovatelné, v sadě role moderátor i výchozí sadě funkce", () => {
   assert.ok(PERMISSIONS.includes(RESET));
-  // iter-046 (M2): +members.medical, iter-049: +situations.manage
-  assert.equal(PERMISSIONS.length, 32);
+  // iter-046 (M2): +members.medical, iter-049: +situations.manage, iter-051: +members.company
+  assert.equal(PERMISSIONS.length, 33);
   assert.ok(!NON_DELEGABLE.includes(RESET));
   assert.ok(MODERATOR_ROLE_PERMISSIONS.includes(RESET));
   assert.ok(DEFAULT_FUNCTION_PERMISSIONS.includes(RESET));
@@ -230,7 +230,8 @@ test("R6. actorHasPermissionSql vyrenderované bez DB: větev role a funkce podl
 test("R7. /admin/members: anyOf, zúžená větev bez formulářů, detail dál members.manage", () => {
   const page = read("app/(app)/admin/members/page.tsx");
   // iter-046 (M2): karta Medical pro `members.medical`
-  assert.ok(page.includes('anyOf: ["members.manage", "access.password_reset", "members.medical"]'));
+  // iter-051 (gate Q6 A): + members.company
+  assert.ok(page.includes('anyOf: ["members.manage", "access.password_reset", "members.medical", "members.company"]'));
   const start = page.indexOf('if (!can(session, "members.manage"))');
   const end = page.indexOf("<LeadershipPasswordList", start);
   assert.ok(start >= 0 && end > start, "větev bez members.manage");
@@ -283,7 +284,8 @@ test("R10. menu Členové pro members.manage nebo access.password_reset, nic dal
   // iter-046 (M2): menu Členové i pro `members.medical`
   assert.ok(
     layout.includes(
-      'members:\n      can(session, "members.manage") ||\n      can(session, "access.password_reset") ||\n      can(session, "members.medical")'
+      // iter-051 (gate Q6 A): čtvrtý řádek members.company
+      'members:\n      can(session, "members.manage") ||\n      can(session, "access.password_reset") ||\n      can(session, "members.medical") ||\n      can(session, "members.company")'
     )
   );
   assert.ok(layout.includes('categories: can(session, "categories.manage")'));

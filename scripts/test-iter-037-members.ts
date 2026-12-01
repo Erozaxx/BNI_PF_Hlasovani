@@ -105,6 +105,8 @@ const TODAY_MODERATOR: Permission[] = [
   "access.password_reset",
   // iter-049: klientské situace za jiného člena (gate Q2 A).
   "situations.manage",
+  // iter-051: firma a obor člena (gate Q1 A).
+  "members.company",
 ];
 
 // Tabulka akce -> právo (arch 6.6, upravená o změny zadání).
@@ -161,7 +163,7 @@ const ACTION_TABLE: Array<[string, string, Permission]> = [
   ["actions/members.ts", "generateMagicLinkAction", "members.manage"],
   ["actions/members.ts", "revokeTokenAction", "members.manage"],
   ["actions/members.ts", "sendMagicLinkEmailAction", "members.manage"],
-  ["actions/members.ts", "updateMemberCompanyAction", "members.manage"],
+  ["actions/members.ts", "updateMemberCompanyAction", "members.company"], // iter-051
   ["actions/members.ts", "updateMemberEmailAction", "members.manage"],
   ["actions/members.ts", "updateMemberJoinedAtAction", "members.manage"],
   ["actions/members.ts", "deleteMemberAction", "members.delete"],
@@ -207,7 +209,8 @@ const PAGE_TABLE: Array<[string, string]> = [
   // iter-046 (P1): settings je pro každého přihlášeného (requirePageSession() bez volby), řádek zrušen
   ["app/(app)/burza/pomoc/page.tsx", 'permission: "burza.manage"'],
   // iter-046 (M2): + members.medical
-  ["app/(app)/admin/members/page.tsx", 'anyOf: ["members.manage", "access.password_reset", "members.medical"]'],
+  // iter-051 (gate Q6 A): + members.company
+  ["app/(app)/admin/members/page.tsx", 'anyOf: ["members.manage", "access.password_reset", "members.medical", "members.company"]'],
   ["app/(app)/admin/categories/page.tsx", 'permission: "categories.manage"'],
 ];
 
@@ -244,7 +247,8 @@ const tests: TestCase[] = [
       // iter-040: +1 (attendance.internal_manage), iter-041: +2 (semafor.view_all, semafor.import).
       // iter-042: +1 (chapter.settings). iter-043: +1 (access.password_reset). iter-044: +1 (semafor.points).
       // iter-046 (M2): +1 (members.medical). iter-049: +1 (situations.manage).
-      assert.equal(PERMISSIONS.length, 32);
+      // iter-051: +1 (members.company).
+      assert.equal(PERMISSIONS.length, 33);
     },
   },
   {
@@ -1288,6 +1292,7 @@ const tests: TestCase[] = [
         "app/(app)/admin/members/DeleteMemberButton.tsx",
         "app/(app)/admin/members/CreateMemberForm.tsx",
         "app/(app)/admin/members/EditMemberCompanyForm.tsx",
+        "app/(app)/admin/members/MemberCompanyList.tsx", // iter-051 (gate změna 8)
         "app/(app)/admin/members/EditMemberEmailForm.tsx",
         "app/(app)/admin/members/EditMemberJoinedAtForm.tsx",
         "app/(app)/admin/members/ImportMembersForm.tsx",
@@ -1408,7 +1413,7 @@ const tests: TestCase[] = [
       assert.ok(/updateMemberObor\(row\.existingMemberId, row\.xlsxObor \?\? null, auth\.session\.memberId\)/.test(imp));
       // SQL vrstva: každý zápis do člena má podmínku volajícího (UI jen skrývá, akce hlásí, SQL drží)
       const SQL_FNS: [string, string][] = [
-        ["lib/db/queries/members.ts", "updateMemberCompany"],
+        ["lib/db/queries/members.ts", "updateMemberCompanySql"], // iter-051 (MAJ-1): SQL ve stavebnici
         ["lib/db/queries/members.ts", "updateMemberEmailSql"],
         ["lib/db/queries/members.ts", "updateMemberJoinedAt"],
         ["lib/db/queries/members.ts", "updateMemberObor"],

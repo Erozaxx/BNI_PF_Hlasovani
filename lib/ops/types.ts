@@ -61,6 +61,8 @@ export type OpsEventKind =
   | "access.functions-changed"
   // iter-043 (security M-2): změna e-mailu člena vedení. Bez starého i nového e-mailu.
   | "access.email-changed"
+  // iter-051 (gate Q7 B): změna firmy a oboru člena. Bez starých i nových hodnot.
+  | "access.company-changed"
   // iter-038 (T-003a, arch 14): přidání a odebrání příznaku Správce docházky.
   // Jednorázová událost s vlastním runId. Bez e-mailu a bez odkazu.
   | "access.attendance-manager-changed"
@@ -138,6 +140,7 @@ export const TERMINAL_KINDS: readonly OpsEventKind[] = [
   "access.magic-link-revoked",
   "access.functions-changed",
   "access.email-changed",
+  "access.company-changed",
   "access.attendance-manager-changed",
   "attendance.history-edited",
   "attendance.internal-created",

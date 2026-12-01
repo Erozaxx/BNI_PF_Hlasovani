@@ -65,6 +65,9 @@ export function memberMark(row: MarkSource | undefined, memberName: string): Mem
 
 export function escapeXml(s: string): string {
   return s
+    // iter-051 (security LOW-1): znaky neplatné v XML 1.0 pryč (tab, LF a CR zůstávají).
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")

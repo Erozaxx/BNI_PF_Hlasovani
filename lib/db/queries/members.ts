@@ -1,4 +1,4 @@
-import { eq, asc, and, isNotNull, ne, gte, sql, count, getTableColumns } from "drizzle-orm";
+import { eq, asc, and, isNotNull, ne, gte, sql, count, getTableColumns, type SQL } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/neon-http";
 import { getSql } from "@/lib/db/client";
 import { member, memberFunction, chapterFunction } from "@/lib/db/schema";
@@ -101,8 +101,29 @@ export async function createMember(data: {
 }
 
 /**
- * Update company and obor for a member. iter-037 (M-1): účet admina mění jen
- * admin (`actorId` je volající), jinak vrací `false` a nic se nezmění.
+ * iter-051 (arch 4, MAJ-1): SQL změny firmy a oboru jako stavebnice, aby ji
+ * PGlite test spustil přesně v téhle podobě. Účet admina mění jen admin
+ * (`actorMayChangeSql`, iter-037 M-1) a volající musí mít právo `members.company`
+ * (`actorHasPermissionSql`, druhá pojistka vedle kontroly v akci).
+ */
+export function updateMemberCompanySql(input: {
+  memberId: string;
+  company: string | null;
+  obor: string | null;
+  actorId: string;
+}): SQL {
+  const { memberId, company, obor, actorId } = input;
+  return sql`
+    UPDATE member SET company = ${company}::text, obor = ${obor}::text
+    WHERE id = ${memberId}::uuid
+      AND ${actorMayChangeSql("member", actorId)}
+      AND ${actorHasPermissionSql(actorId, "members.company")}
+    RETURNING id`;
+}
+
+/**
+ * Update company and obor for a member. Vrací `false`, když pojistka v SQL
+ * neprošla (účet admina, chybějící právo), a nic se nezmění.
  */
 export async function updateMemberCompany(
   memberId: string,
@@ -110,12 +131,10 @@ export async function updateMemberCompany(
   obor: string | null,
   actorId: string
 ): Promise<boolean> {
-  const rows = await getDb()
-    .update(member)
-    .set({ company, obor })
-    .where(and(eq(member.id, memberId), actorMayChangeSql("member", actorId)))
-    .returning({ id: member.id });
-  return rows.length > 0;
+  const result = await getDb().execute<{ id: string }>(
+    updateMemberCompanySql({ memberId, company, obor, actorId })
+  );
+  return result.rows.length > 0;
 }
 
 /**

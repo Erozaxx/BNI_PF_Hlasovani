@@ -16,6 +16,7 @@ import { listPendingSetPasswordMemberIds } from "@/lib/db/queries/login-links";
 import { roleLabel } from "@/lib/members/labels";
 import { LeadershipPasswordList } from "./LeadershipPasswordList";
 import { MedicalList } from "./MedicalList";
+import { MemberCompanyList } from "./MemberCompanyList";
 import { MAX_MEDICAL_DAYS, medicalLabel } from "@/lib/members/medical";
 import { addDaysToDateString } from "@/lib/members/activity";
 
@@ -23,7 +24,7 @@ export default async function AdminMembersPage() {
   // iter-043 (K16 A): s `members.manage` dnešní stránka, jen s `access.password_reset`
   // (moderátor, Člen výboru) zúžený seznam „Hesla vedení“.
   const session = await requirePageSession({
-    anyOf: ["members.manage", "access.password_reset", "members.medical"],
+    anyOf: ["members.manage", "access.password_reset", "members.medical", "members.company"],
   });
 
   if (!can(session, "members.manage")) {
@@ -50,6 +51,21 @@ export default async function AdminMembersPage() {
         isInactive: !isMemberActive(m, todayPrague),
         isSelf: m.id === session.memberId,
       }));
+    // iter-051 (gate Q3 b): blok Firma a obor pro držitele `members.company`.
+    // Do klienta jde jen id, jméno, firma, obor a dva příznaky. Pořadí jako
+    // `getMembers()` (`displayOrder`), všichni členové včetně neaktivních a sebe.
+    const companyRows = can(session, "members.company")
+      ? allMembers.map((m) => ({
+          id: m.id,
+          name: m.name,
+          company: m.company ?? null,
+          obor: m.obor ?? null,
+          isAdmin: m.managementRole === "admin",
+          isInactive: !isMemberActive(m, todayPrague),
+        }))
+      : [];
+    const showPasswords = can(session, "access.password_reset");
+    const showCompany = can(session, "members.company");
     // iter-046 (arch 4.4): karta Medical pro držitele `members.medical`.
     // Do klienta jde jen id, jméno a konec ještě neskončeného období.
     const medicalRows = can(session, "members.medical")
@@ -64,7 +80,15 @@ export default async function AdminMembersPage() {
       : [];
     return (
       <div className="space-y-6">
-        {can(session, "access.password_reset") && <LeadershipPasswordList rows={rows} />}
+        {!showPasswords && <h1 className="text-2xl font-bold text-text-main">Členové</h1>}
+        {showPasswords && showCompany && (
+          <p className="text-sm">
+            <a href="#firma-obor" className="text-primary hover:underline">
+              Firma a obor
+            </a>
+          </p>
+        )}
+        {showPasswords && <LeadershipPasswordList rows={rows} />}
         {can(session, "members.medical") && (
           <MedicalList
             rows={medicalRows}
@@ -72,6 +96,7 @@ export default async function AdminMembersPage() {
             maxDate={addDaysToDateString(todayPrague, MAX_MEDICAL_DAYS)}
           />
         )}
+        {showCompany && <MemberCompanyList rows={companyRows} />}
       </div>
     );
   }

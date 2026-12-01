@@ -86,6 +86,11 @@ export const PERMISSIONS = [
   // sady funkce), Prezident a Viceprezident značkou a admin vždy. Jen po
   // přihlášení heslem, přihlášení odkazem má práva prázdná.
   "situations.manage",
+  // iter-051 (gate Q1 A): firma a obor člena. Úzké právo jen na dva sloupce,
+  // v sadě role moderátor, takže ho má i Člen výboru (spread do výchozí sady
+  // funkce), Prezident a Viceprezident značkou a admin vždy. Nedává nic dalšího
+  // z `members.manage`.
+  "members.company",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -114,6 +119,8 @@ export const MODERATOR_ROLE_PERMISSIONS: readonly Permission[] = [
   "access.password_reset",
   // iter-049 (gate Q2 A): klientské situace za jiného člena.
   "situations.manage",
+  // iter-051 (gate Q1 A): firma a obor člena.
+  "members.company",
 ];
 
 /** Role `moderator` dává právo `permission` (SQL pojistka čte sadu role odsud, ne z opsaného seznamu). */
