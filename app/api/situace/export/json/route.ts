@@ -14,8 +14,11 @@ export async function GET() {
   const authz = await requirePermissionForRoute("situations.manage", { splitStatus: true });
   if ("response" in authz) return authz.response;
 
+  // iter-052 (review m10): čas exportu se bere PŘED čtením dat, úprava mezi čtením a
+  // časem exportu se pak v mapě pozná jako „změněno od analýzy“.
+  const now = new Date();
   const data = await getExportData();
-  const body = serializeForHtml(buildSituaceJson(data, new Date()));
+  const body = serializeForHtml(buildSituaceJson(data, now));
   return new NextResponse(body, {
     status: 200,
     headers: {

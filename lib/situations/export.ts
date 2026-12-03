@@ -171,7 +171,8 @@ export function prepareExport(data: ExportData): Prepared[] {
 
 // ── JSON pro build mapy (8.1, 8.2) ──
 
-export const EXPORT_VERSION = 2;
+// Verze 3 (iter-052): `clenove[].id` (uuid člena), podle něj se při nahrání analýzy páruje člen.
+export const EXPORT_VERSION = 3;
 
 export interface SituaceJson {
   situace: Array<Record<string, unknown>>;
@@ -241,6 +242,7 @@ export function buildSituaceJson(data: ExportData, now: Date): SituaceJson {
 
     if (p.situations.length > 0) prazdne += Math.max(0, 3 - p.situations.length);
     clenove.push({
+      id: p.member.memberId,
       jmeno: p.displayName,
       firma: p.member.company ?? "",
       obor: p.member.obor ?? "",

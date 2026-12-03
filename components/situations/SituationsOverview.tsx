@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { GUIDE_LINK_TEXT, GUIDE_PATH } from "@/lib/situations/guide";
+import { MAP_TEXTS } from "@/lib/situations/map-texts";
 import { MemberPicker } from "@/components/situations/MemberPicker";
 import type { OverviewRow, SelectableMember } from "@/lib/db/queries/client-situations";
 import {
@@ -54,6 +55,12 @@ export function SituationsOverview({
           className="inline-flex min-h-[44px] items-center text-sm font-medium text-navy underline hover:text-primary-hover focus:outline-none focus:shadow-focus"
         >
           {GUIDE_LINK_TEXT}
+        </Link>
+        <Link
+          href="/situace/mapa"
+          className="ml-4 inline-flex min-h-[44px] items-center text-sm font-medium text-navy underline hover:text-primary-hover focus:outline-none focus:shadow-focus"
+        >
+          {MAP_TEXTS.overviewLink}
         </Link>
       </div>
 
@@ -137,6 +144,12 @@ export function SituationsOverview({
           >
             {UI_TEXTS.downloadJson}
           </a>
+          <Link
+            href="/situace/mapa/analyza"
+            className="flex w-fit min-h-[44px] items-center text-sm font-medium text-primary underline hover:text-primary-hover focus:outline-none focus:shadow-focus"
+          >
+            {MAP_TEXTS.uploadLink}
+          </Link>
         </section>
       )}
       {!canManage && leadershipViaLink && (

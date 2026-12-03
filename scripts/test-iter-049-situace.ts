@@ -905,7 +905,12 @@ const exportData = (): ExportData => ({
   const ids = buildSituaceJson(dup, now).situace.map((x) => x.id);
   assert.equal(new Set(ids).size, ids.length, "id jsou jedinečná");
   assert.ok(ids.includes("S-Nbbbbbbbb-2-2"), "kolize dostane příponu -2");
-  assert.equal(out.export.verze, 2);
+  assert.equal(out.export.verze, 3, "iter-052: verze exportu 3");
+  // iter-052: clenove[].id je uuid člena (podle něj se páruje analýza mapy)
+  const allIds = out.clenove.map((c) => c.id);
+  assert.ok(allIds.every((id) => typeof id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id)), "clenove[].id je uuid");
+  assert.equal(new Set(allIds).size, allIds.length, "clenove[].id jsou jedinečná");
+  assert.equal(out.clenove.find((c) => c.jmeno === "Jana Pokusná")?.id, U2, "id patří členovi, ne jménu ze zdroje");
   assert.equal(out.export.vytvoreno, now.toISOString());
   ok("6. buildSituaceJson: klíče a typy z buildu, id a clen ze zdroje, S-N id, kolize, rovnost prazdne_situace, k_overeni z original, nazev, kompetence");
 }
