@@ -343,6 +343,18 @@ export function MemberHelp({ settings = DEFAULT_CHAPTER_SETTINGS }: MemberHelpPr
             a: "Situace všech vidí každý přihlášený člen. Upravujete jen své, za vás je může doplnit vedení.",
           },
           {
+            q: "Kde najdu mapu situací?",
+            a: "Na přehledu Klientské situace pod úvodem klikněte na Mapa situací. Mapu vidí každý přihlášený člen.",
+          },
+          {
+            q: "Co znamená vazba, předávka a shluk?",
+            a: "Vazba spojuje dvě situace, které spolu souvisejí, a má typ, sílu a doložení. Předávka říká, kdo z chapteru by mohl klientovi s danou potřebou pomoct. Shluk je skupina situací se stejným tématem.",
+          },
+          {
+            q: "Co znamená „změněno od analýzy“ a „zatím bez analýzy“?",
+            a: "U situace, kterou člen po vzniku analýzy upravil, vazby zůstanou, ale citace z ní mapa skryje. Situaci, kterou analýza ještě neviděla, označí jako zatím bez analýzy. Vazby pro ni přibudou, až vedení nahraje novou analýzu.",
+          },
+          {
             q: "Jak dostanu všechny situace do Excelu?",
             a: "Na přehledu Klientské situace pod seznamem členů klikněte na Stáhnout tabulku (CSV). Soubor otevřete v Excelu, každá kartička je jeden řádek.",
           },

@@ -1738,3 +1738,42 @@ export const clientSituationSource = pgTable("client_situation_source", {
     .notNull()
     .defaultNow(),
 });
+
+// ============================================================
+// ANALÝZA PRO MAPU SITUACÍ (iter-052). Pravdou je
+// scripts/migrate-iter-052-analyza.ts (DDL v lib/situations/ddl.ts). Jeden řádek
+// s JSONB na nahranou verzi, drží se poslední 3. Definice tu je kvůli
+// `drizzle-kit push`, jinak by tabulku navrhl smazat.
+// ============================================================
+export const clientSituationAnalysis = pgTable(
+  "client_situation_analysis",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    uploadedAt: timestamp("uploaded_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    uploadedBy: uuid("uploaded_by").references(() => member.id, {
+      onDelete: "set null",
+    }),
+    sourceExportedAt: timestamp("source_exported_at", {
+      withTimezone: true,
+    }).notNull(),
+    sha256: text("sha256").notNull(),
+    payload: jsonb("payload").notNull(),
+  },
+  (table) => ({
+    shaCheck: check("csa_sha", sql`${table.sha256} ~ '^[0-9a-f]{64}$'`),
+    payloadObject: check(
+      "csa_payload_object",
+      sql`jsonb_typeof(${table.payload}) = 'object'`
+    ),
+    payloadSize: check(
+      "csa_payload_size",
+      sql`octet_length(${table.payload}::text) <= 1500000`
+    ),
+    uploadedAtIdx: index("csa_uploaded_at").on(
+      table.uploadedAt.desc(),
+      table.id.desc()
+    ),
+  })
+);

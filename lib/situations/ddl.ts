@@ -57,6 +57,26 @@ CREATE TABLE IF NOT EXISTS client_situation_source (
 );
 `;
 
+/**
+ * iter-052 (arch 4.2): nahraná analýza pro mapu situací, jeden řádek s JSONB
+ * (`payload`), poslední 3 verze. Aditivní, starý kód tabulku nečte.
+ */
+export const CLIENT_SITUATION_ANALYSIS_DDL = `
+CREATE TABLE IF NOT EXISTS client_situation_analysis (
+  id                 UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  uploaded_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+  uploaded_by        UUID REFERENCES member(id) ON DELETE SET NULL,
+  source_exported_at TIMESTAMPTZ NOT NULL,
+  sha256             TEXT NOT NULL,
+  payload            JSONB NOT NULL,
+  CONSTRAINT csa_sha CHECK (sha256 ~ '^[0-9a-f]{64}$'),
+  CONSTRAINT csa_payload_object CHECK (jsonb_typeof(payload) = 'object'),
+  CONSTRAINT csa_payload_size CHECK (octet_length(payload::text) <= 1500000)
+);
+CREATE INDEX IF NOT EXISTS csa_uploaded_at
+  ON client_situation_analysis (uploaded_at DESC, id DESC);
+`;
+
 /** Tělo v jednom `DO $$ ... $$` bloku s transakčně lokálním `lock_timeout` 5 s ('5s' doslovně). */
 export function doBlock(body: string): string {
   if (body.includes("$$")) throw new Error("doBlock: tělo nesmí obsahovat $$");

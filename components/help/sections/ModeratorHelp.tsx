@@ -76,16 +76,16 @@ export function ModeratorHelp({
           note="Funkce s ručně upraveným seznamem práv potřebuje právo situations.manage doplnit admin ve správě funkcí. Člen výboru, Prezident a Viceprezident ho mají."
           faq={[
             {
-              q: "Jak dostanu data do mapy?",
-              a: "V bloku Pro vedení stáhněte Data pro mapu (JSON) a uložte je jako situace.json do složky mapy místo původního souboru. Před assemble.sh pusťte npx tsx scripts/check-iter-049-export.ts s cestami k situace.json, vztahy.json a pozice.json. Když hlásí chybějící odkazy, mapu nesestavujte.",
+              q: "Jak nahraju analýzu do mapy?",
+              a: "Analýza vzniká mimo aplikaci. V bloku Pro vedení stáhněte Data pro mapu (JSON) a udělejte nad nimi analýzu. Před nahráním projděte její volné texty, jestli nejmenují člena, který tam být nemá. Pak v bloku Pro vedení klikněte na Nahrát analýzu pro mapu, vyberte soubory situace.json, vztahy.json a pozice.json (ten je nepovinný), klikněte na Zkontrolovat a potom na Uložit analýzu. Nahrávat může jen vedení přihlášené heslem, přes odkaz z mailu to nejde.",
             },
             {
-              q: "Co se po doplnění situací změní v mapě?",
-              a: "U nových a doplněných situací ukáže mapa pod nadpisem Původní znění text složený z aktuálních údajů. Věta o členech, kteří 22. 10. formulář nevyplnili, je po doplnění zastaralá. check_vztahy.py po úpravách hlásí neshody, to je očekávané.",
+              q: "Co znamená „změněno od analýzy“ u situace v mapě?",
+              a: "Člen situaci po vzniku analýzy upravil. Vazby u ní zůstanou, citace mapa skryje. Nové vazby vzniknou, až nahrajete novou analýzu.",
             },
             {
               q: "Co když člen odchází?",
-              a: "Raději ho deaktivujte než smažte. Smazáním člena se smažou i jeho klientské situace.",
+              a: "Raději ho deaktivujte než smažte. Smazáním člena se smažou i jeho klientské situace. Mapa jeho situace a předávky na něj skryje hned, volné texty analýzy ho ale mohou dál jmenovat. Po deaktivaci nebo smazání proto nahrajte novou analýzu, nebo na stránce Analýza pro mapu klikněte na Odebrat poslední analýzu.",
             },
           ]}
         />
