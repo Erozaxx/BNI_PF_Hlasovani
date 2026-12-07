@@ -23,15 +23,15 @@ export type InterviewStatus = "open" | "submitted" | "cancelled";
 /**
  * Derive whether a snapshot question applies to an interview's type (arch
  * T-001 5.1). Single source of truth for `type === "month_5" ? appliesMonth5
- * : appliesMonth10` — used by both GET /api/i/[token]/form and the server
+ * : appliesMonth10` - used by both GET /api/i/[token]/form and the server
  * component app/i/[token]/page.tsx (T-009 review MINOR-1). The two call
  * sites stay duplicated in WHERE they call this from (the server component
  * loads data in-process instead of self-fetching its own API route, see its
- * doc comment — M-1 iter-020), but the derivation rule itself now lives in
+ * doc comment - M-1 iter-020), but the derivation rule itself now lives in
  * exactly one place.
  *
  * `type` is typed as `string`, not `InterviewType`, because both call sites
- * pass `interview.type` straight from `getInterviewDetail()` — a plain
+ * pass `interview.type` straight from `getInterviewDetail()` - a plain
  * `text()` column at the Drizzle layer (DB-level CHECK constrains it to
  * "month_5"/"month_10", but that is not reflected in the inferred select
  * type). Anything other than "month_5" falls into the `appliesMonth10`
@@ -45,7 +45,7 @@ export function deriveApplies(
 }
 
 // ============================================================
-// Snapshot founding (arch section 4.1) — the core "create interview" sequence.
+// Snapshot founding (arch section 4.1) - the core "create interview" sequence.
 // No db.transaction() anywhere (LL-003): sequential statements with WHERE
 // guards / ON CONFLICT / repair-on-retry, exactly as specified in the design.
 // ============================================================
@@ -59,7 +59,7 @@ export type CreateInterviewResult =
   // čerstvého pohovoru (žádný non-cancelled pohovor pro member+type
   // neexistuje) a živá sada nemá pro daný typ jedinou platnou otázku.
   // Existuje-li pohovor k opravě/deduplikaci, řídí se dál handleDuplicateInterview
-  // a tenhle status se nikdy nevrátí — repair-on-retry zůstává nezablokovaný.
+  // a tenhle status se nikdy nevrátí - repair-on-retry zůstává nezablokovaný.
   | { status: "no_applicable_questions" }
   | { status: "failed" };
 
@@ -77,7 +77,7 @@ type ActiveQuestionRow = {
  * question set, inserting any missing rows (repair-on-retry, MAJOR-1 fix).
  * New rows get position = MAX(existing position) + rank, so they never collide
  * with rows already present. Returns true once every question in
- * `activeQuestions` has a matching snapshot row (per-source EXISTS check —
+ * `activeQuestions` has a matching snapshot row (per-source EXISTS check -
  * NOT a raw count comparison, so a snapshot that also contains a
  * since-archived question, count > N, is still correctly judged "complete").
  */
@@ -114,7 +114,7 @@ async function repairSnapshotCoverage(
     text: q.text,
     questionType: q.questionType,
     // iter-021: repair kopíruje AKTUÁLNÍ příznaky živé sady (mixed-generation
-    // edge case akceptovaný v arch T-001 sekci 4 — identická sémantika jako
+    // edge case akceptovaný v arch T-001 sekci 4 - identická sémantika jako
     // dnešní editace textu mezi pokusy).
     appliesMonth5: q.appliesMonth5,
     appliesMonth10: q.appliesMonth10,
@@ -170,7 +170,7 @@ async function handleDuplicateInterview(
 
   if (existing.length === 0) {
     // Race: constraint reported a conflict but no matching row exists anymore
-    // (concurrent delete) — surface as failed so the caller can retry the create.
+    // (concurrent delete) - surface as failed so the caller can retry the create.
     return { status: "failed" };
   }
 
@@ -207,7 +207,7 @@ async function handleDuplicateInterview(
  *   2. INSERT interview row. Partial UNIQUE (member,type) WHERE status<>'cancelled'
  *      rejects a duplicate active interview → 23505 → repair-on-retry path.
  *   3. Bulk INSERT snapshot rows, ON CONFLICT (interview_id, source_question_id)
- *      DO NOTHING (idempotent, keyed by QUESTION not position — MAJOR-1 fix).
+ *      DO NOTHING (idempotent, keyed by QUESTION not position - MAJOR-1 fix).
  *   4. Verify COUNT(snapshot) == N. Mismatch → 1 repair insert + re-verify
  *      coverage; still incomplete → DELETE the interview and report failure
  *      (never leaves a permanently broken interview around).
@@ -243,7 +243,7 @@ export async function createInterviewWithSnapshot(params: {
 
   // iter-021 guard (T-003 MAJOR-1 fix, sekce 2.2): sada bez jediné otázky
   // platné pro `type` by založila 100% přeškrtnutý formulář. Guard platí
-  // JEN pro čerstvé založení — pokud pro (member, type) už existuje
+  // JEN pro čerstvé založení - pokud pro (member, type) už existuje
   // non-cancelled pohovor, jde o retry/duplicate a řízení přebírá
   // handleDuplicateInterview beze změny (repair-on-retry nesmí guard
   // zablokovat). Nulová cena na happy path: dodatečný SELECT se provede
@@ -293,7 +293,7 @@ export async function createInterviewWithSnapshot(params: {
     text: q.text,
     questionType: q.questionType,
     // iter-021: kopírují se VŠECHNY aktivní otázky vč. příznaků, i ty, které
-    // pro `type` neplatí (arch T-001 1.4 — filtr je až read-time, snapshot
+    // pro `type` neplatí (arch T-001 1.4 - filtr je až read-time, snapshot
     // dál věrně dokumentuje podobu sady při založení).
     appliesMonth5: q.appliesMonth5,
     appliesMonth10: q.appliesMonth10,
@@ -325,7 +325,7 @@ export async function createInterviewWithSnapshot(params: {
     return { status: "repaired", interviewId, questionCount: activeQuestions.length };
   }
 
-  // Repair could not achieve coverage — clean up rather than leave a broken row.
+  // Repair could not achieve coverage - clean up rather than leave a broken row.
   await db.delete(interview).where(eq(interview.id, interviewId));
   return { status: "failed" };
 }
@@ -360,8 +360,8 @@ export async function getActiveInterviewForMemberType(
 
 /**
  * Count interviews per member (all statuses, incl. any future 'cancelled'
- * rows — the FK is CASCADE so ALL of them would be wiped with the member).
- * One grouped query for every member (iter-020 T-006b, R-11) — used by the
+ * rows - the FK is CASCADE so ALL of them would be wiped with the member).
+ * One grouped query for every member (iter-020 T-006b, R-11) - used by the
  * member delete confirm dialog to warn "N pohovoru budou smazany" before the
  * irreversible deleteMemberAction. Returns a memberId -> count map; members
  * with zero interviews are simply absent from the map (caller defaults to 0).
@@ -384,7 +384,7 @@ export async function getInterviewById(id: string) {
 }
 
 /**
- * Get a single interview by ID with member + leader display names — for the
+ * Get a single interview by ID with member + leader display names - for the
  * admin/mod detail view (read-only).
  */
 export async function getInterviewDetail(id: string) {
@@ -432,7 +432,7 @@ export async function getInterviewDetail(id: string) {
  */
 export async function getInterviewsList(filter?: InterviewStatus) {
   // Self-join on member (once for the interviewee, once for the leader) needs a
-  // real SQL alias — referencing the same table twice unaliased is ambiguous.
+  // real SQL alias - referencing the same table twice unaliased is ambiguous.
   const leader = alias(member, "interview_leader");
   const db = getDb();
 
@@ -460,7 +460,7 @@ export async function getInterviewsList(filter?: InterviewStatus) {
 }
 
 /**
- * Change the leader for an interview. Guarded to status='open' (arch 8b) — the
+ * Change the leader for an interview. Guarded to status='open' (arch 8b) - the
  * caller is responsible for sequencing this AFTER revoking the previous link
  * (LL-003 ordering: revoke first, then update leader; revoke is idempotent so a
  * retry after a partial failure is safe).
@@ -492,9 +492,9 @@ export async function submitInterview(interviewId: string): Promise<boolean> {
 }
 
 /**
- * Hard delete an interview (arch 8h, T-004a delta 2 — admin+mod, open OR
+ * Hard delete an interview (arch 8h, T-004a delta 2 - admin+mod, open OR
  * submitted). DB cascade (ON DELETE CASCADE on snapshot/answer/link FKs) removes
- * all dependent rows atomically in this single statement — no application-level
+ * all dependent rows atomically in this single statement - no application-level
  * sequencing needed (LL-003 satisfied trivially: it's one statement).
  * Idempotent: deleting an already-gone interview affects 0 rows (returns false),
  * which the caller treats as success (target state "does not exist" holds).
@@ -548,13 +548,13 @@ export async function getInterviewQuestionsWithAnswers(interviewId: string) {
  * Upsert a single answer (arch 8d). Ownership guard (H-7/H-8 IDOR mitigation):
  * the snapshot question must belong to the given interview, checked with an
  * explicit SELECT before the write. A foreign/mismatched snapshotQuestionId
- * yields { success: false } — no row is written, no exception thrown. The
+ * yields { success: false } - no row is written, no exception thrown. The
  * composite FK (interview_answer.snapshot_question_id, interview_id) →
  * interview_question_snapshot(id, interview_id) is the second line of defense
  * at the DB level for any write that bypasses this function.
  *
  * iter-021 (arch T-001 5.2): the same guard SELECT is extended with the
- * question's applicability for this interview's type — a snapshot row that
+ * question's applicability for this interview's type - a snapshot row that
  * does not apply to the interview's type is treated exactly like a
  * foreign/mismatched id (uniform { success: false }, no enumeration signal).
  * UI never renders an input for such a question (T-007), this is the
@@ -611,7 +611,7 @@ export async function upsertInterviewAnswer(params: {
 }
 
 // ============================================================
-// Due-list (5/10 months, computed-on-read — arch section 7.2)
+// Due-list (5/10 months, computed-on-read - arch section 7.2)
 // ============================================================
 
 export type InterviewDueEntry = {
@@ -620,14 +620,13 @@ export type InterviewDueEntry = {
   memberEmail: string | null;
   joinedAt: string;
   /** Heuristic (arch 7.1): joined_at == created_at::date → likely un-reviewed. */
-  joinedAtUnverified: boolean;
   hasMonth5Interview: boolean;
   hasMonth10Interview: boolean;
   due5: boolean;
   due10: boolean;
-  /** Days since due5 turned on (i.e. since entering month 5) — not days overdue. */
+  /** Days since due5 turned on (i.e. since entering month 5) - not days overdue. */
   due5SinceDays: number | null;
-  /** Days since due10 turned on (i.e. since entering month 10) — not days overdue. */
+  /** Days since due10 turned on (i.e. since entering month 10) - not days overdue. */
   due10SinceDays: number | null;
   upcoming5: boolean;
   upcoming10: boolean;
@@ -641,11 +640,11 @@ export type InterviewDueEntry = {
  * turns on when the member enters month 5 of membership (4 completed
  * months) and due10 when they enter month 10 (9 completed months). Per
  * iter-024, this replaced the original "5/10 completed months" threshold,
- * which fired a month too late — the interview is meant to happen during
+ * which fired a month too late - the interview is meant to happen during
  * the relevant month, not after it has fully elapsed.
  *
  * "Due" is also a standing condition (due from the date onward, not just on
- * the exact day) — a member stays in the due-list until the interview is
+ * the exact day) - a member stays in the due-list until the interview is
  * created, however long the admin/mod goes without checking.
  */
 export async function getInterviewDueList(): Promise<InterviewDueEntry[]> {
@@ -655,10 +654,9 @@ export async function getInterviewDueList(): Promise<InterviewDueEntry[]> {
       memberName: member.name,
       memberEmail: member.email,
       joinedAt: member.joinedAt,
-      joinedAtUnverified: sql<boolean>`(${member.joinedAt} = ${member.createdAt}::date)`,
       // COALESCE(..., false) is required: bool_or() over a LEFT JOIN with zero
       // matching interview rows aggregates a single NULL and returns NULL, not
-      // false — without this a member with no interviews at all would get
+      // false - without this a member with no interviews at all would get
       // hasMonth5Interview/hasMonth10Interview = null instead of false.
       hasMonth5Interview: sql<boolean>`COALESCE(bool_or(${interview.type} = 'month_5' AND ${interview.status} <> 'cancelled'), false)`,
       hasMonth10Interview: sql<boolean>`COALESCE(bool_or(${interview.type} = 'month_10' AND ${interview.status} <> 'cancelled'), false)`,
@@ -683,7 +681,7 @@ export function interviewDueVisibleSql(): SQL {
 }
 
 // ============================================================
-// Compare 5 vs 10 (arch section 4.2) — read-time pairing, no persistence.
+// Compare 5 vs 10 (arch section 4.2) - read-time pairing, no persistence.
 // ============================================================
 
 export type CompareInterviewSide = {
@@ -746,7 +744,7 @@ export type PairedQuestionRow = {
 };
 
 /**
- * Pure pairing function (arch 4.2) — no DB access. Pairs month_5/month_10
+ * Pure pairing function (arch 4.2) - no DB access. Pairs month_5/month_10
  * snapshot questions primarily by source_question_id, falling back to
  * normalized text when a question was archived and replaced (or has no
  * source_question_id). Ordered by the month_10 snapshot's position (newer
@@ -754,7 +752,7 @@ export type PairedQuestionRow = {
  * onlyIn5 / onlyIn10 lists.
  *
  * iter-021 (arch T-001 6.2): each row also carries applies5/applies10 read
- * straight from each side's OWN snapshot flags — the pairing algorithm itself
+ * straight from each side's OWN snapshot flags - the pairing algorithm itself
  * is unchanged, flags never enter the matching logic.
  */
 export function pairInterviewAnswersForCompare(

@@ -8,7 +8,6 @@ export type DueRow = {
   memberName: string;
   memberEmail: string | null;
   joinedAt: string;
-  joinedAtUnverified: boolean;
   hasMonth5Interview: boolean;
   hasMonth10Interview: boolean;
 };
@@ -53,7 +52,6 @@ export function computeDueEntry(row: DueRow, today: Date): DueComputed {
     memberName: row.memberName,
     memberEmail: row.memberEmail,
     joinedAt: row.joinedAt,
-    joinedAtUnverified: row.joinedAtUnverified,
     hasMonth5Interview: row.hasMonth5Interview,
     hasMonth10Interview: row.hasMonth10Interview,
     due5,

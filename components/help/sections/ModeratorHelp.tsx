@@ -30,6 +30,8 @@ interface ModeratorHelpProps {
   situations?: boolean;
   /** iter-051: právo `members.company`: sekce „Firma a obor člena“. */
   company?: boolean;
+  /** iter-053: právo `members.reorder` bez `members.manage`: sekce „Pořadí členů“. */
+  order?: boolean;
   /** iter-042: nastavení chapteru (den a začátek schůzky, zapnuté části). Bez něj platí výchozí stav. */
   settings?: ChapterSettings;
 }
@@ -47,6 +49,7 @@ export function ModeratorHelp({
   medical = false,
   situations = false,
   company = false,
+  order = false,
   settings = DEFAULT_CHAPTER_SETTINGS,
 }: ModeratorHelpProps = {}) {
   const sources = bonusSources(settings);
@@ -66,6 +69,13 @@ export function ModeratorHelp({
           title="Firma a obor člena"
           intro="V menu Členové najdete blok Firma a obor. U člena klikněte na Upravit, změňte firmu nebo obor a uložte. Změna se hned ukáže v Burze, v Klientských situacích a v exportu seznamu u schůzky."
           note="Jméno, e-mail a datum vstupu mění admin, Prezident a Viceprezident. Účet admina mění jen admin."
+        />
+      )}
+
+      {order && (
+        <HelpSection
+          title="Pořadí členů"
+          intro="V menu Členové najdete blok Pořadí členů. Člena přetáhněte za ≡, pořadí se uloží hned. Pořadí platí pro sekci Členové a pro export seznamu u schůzky."
         />
       )}
 
@@ -324,10 +334,6 @@ export function ModeratorHelp({
             q: "",
             a: "Otázky upravíte ve „Správě otázek“. U každé zaškrtnete, jestli platí pro pohovor po 5, nebo po 10 měsících. Otázka, která pro daný pohovor neplatí, je ve formuláři přeškrtnutá.",
           },
-          {
-            q: "U člena svítí „Neověřené datum vstupu“.",
-            a: "Datum vstupu doplní admin v Členech, podle něj se počítá, kdy pohovor vychází.",
-          },
         ]}
       />
 
@@ -460,7 +466,7 @@ export function ModeratorHelp({
 
       <HelpSection
         title="Co dělá jen admin"
-        intro="Člen výboru a moderátor nespravují členy ani funkce, nedeaktivují členy, nemažou hosty, schůzky ani akce a nepřejmenovávají ani nemažou kategorie. Z údajů členů mohou upravit jen firmu a obor. Z hesel mohou jen poslat členovi odkaz pro nové heslo. Ostatní správu členů a hesel dělá admin, Prezident a Viceprezident. V sekci Admin vidí moderátor a Člen výboru jen Členové, a v nich seznam Hesla členů a blok Firma a obor. Kategorie a Nastavení chapteru vidí jen admin, Prezident a Viceprezident. Přidělování admina a funkcí, odkaz ke zkopírování a změny v účtu admina dělá jen admin."
+        intro="Člen výboru a moderátor nespravují členy ani funkce, nedeaktivují členy, nemažou hosty, schůzky ani akce a nepřejmenovávají ani nemažou kategorie. Z údajů členů mohou upravit jen firmu a obor a měnit pořadí členů. Z hesel mohou jen poslat členovi odkaz pro nové heslo. Ostatní správu členů a hesel dělá admin, Prezident a Viceprezident. V sekci Admin vidí moderátor a Člen výboru jen Členové, a v nich seznam Hesla členů, blok Firma a obor a blok Pořadí členů. Kategorie a Nastavení chapteru vidí jen admin, Prezident a Viceprezident. Přidělování admina a funkcí, odkaz ke zkopírování a změny v účtu admina dělá jen admin."
       />
       </>
       )}

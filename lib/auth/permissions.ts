@@ -91,6 +91,11 @@ export const PERMISSIONS = [
   // funkce), Prezident a Viceprezident značkou a admin vždy. Nedává nic dalšího
   // z `members.manage`.
   "members.company",
+  // iter-053 (gate Q1 G1): pořadí členů (přetažení v sekci Členové). Úzké právo
+  // jen na `display_order`, nedává nic dalšího z `members.manage`. V sadě role
+  // moderátor, takže ho má i Člen výboru (spread do výchozí sady funkce),
+  // Prezident a Viceprezident značkou a admin vždy.
+  "members.reorder",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -121,6 +126,8 @@ export const MODERATOR_ROLE_PERMISSIONS: readonly Permission[] = [
   "situations.manage",
   // iter-051 (gate Q1 A): firma a obor člena.
   "members.company",
+  // iter-053 (gate Q1 G1): pořadí členů.
+  "members.reorder",
 ];
 
 /** Role `moderator` dává právo `permission` (SQL pojistka čte sadu role odsud, ne z opsaného seznamu). */

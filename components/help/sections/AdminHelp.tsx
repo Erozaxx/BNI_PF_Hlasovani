@@ -28,7 +28,7 @@ export function AdminHelp({
           "Nového člena přidáte v kartě „Nový člen“ tlačítkem „Přidat člena“. E-mail vyplňte, bez něj se člen nepřihlásí.",
           "Víc členů naráz nahrajete v kartě „Import členů z XLSX“ přes „Nahrát a zobrazit náhled“. Čte se první list: sloupec B jméno (povinné), D obor, E datum vstupu (nepovinné), nejvýš 500 řádků. Zkontrolujte náhled a klikněte na „Importovat vybrané“.",
           "Na stránce člena upravíte e-mail, firmu, obor a datum vstupu tlačítkem „Upravit“ u daného údaje. Tam je i funkce, role, heslo, deaktivace, osobní odkaz a smazání. Firmu a obor mohou upravit i moderátor a Člen výboru, v menu Členové v bloku Firma a obor.",
-          "Pořadí členů změníte přetažením za „≡“.",
+          "Pořadí členů změníte přetažením za „≡“. Pořadí členů mohou měnit i moderátor a Člen výboru, v menu Členové v bloku Pořadí členů.",
         ]}
         note={`„Smazat“ na stránce člena smaže člena a s ním ${deleteMemberScopeText(settings)}. Vrátit to nejde. Když člen jen odchází, použijte Deaktivovat. Sebe ani posledního admina smazat nejde.`}
         faq={[

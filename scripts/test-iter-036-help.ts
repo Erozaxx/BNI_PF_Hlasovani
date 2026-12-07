@@ -248,7 +248,6 @@ const tests: TestCase[] = [
         ["Report výsledků", "app/(app)/events/[eventId]/_components/EventReport.tsx"],
         ["Uložit hlasy", "app/e/[eventId]/_components/VotingView.tsx"],
         ["Vytvořit časovač", "app/(app)/timers/CreateTimerForm.tsx"],
-        ["Neověřené datum vstupu", "components/interviews/InterviewDueSection.tsx"],
         ["Správa otázek", "app/(app)/interviews/page.tsx"],
         ["Doručeno", "lib/ops/resend-status.ts"],
         ["Odmítnuto", "lib/ops/resend-status.ts"],

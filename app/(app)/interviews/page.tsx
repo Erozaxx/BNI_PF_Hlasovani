@@ -65,7 +65,6 @@ export default async function InterviewsPage({
   const dueEntries = sortDueEntries(dueList.filter(isDueRelevant)).map((e) => ({
     memberId: e.memberId,
     memberName: e.memberName,
-    joinedAtUnverified: e.joinedAtUnverified,
     due5: e.due5,
     due10: e.due10,
     due5SinceDays: e.due5SinceDays,

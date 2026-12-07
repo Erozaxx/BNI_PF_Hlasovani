@@ -28,7 +28,6 @@ function row(over: Partial<DueRow>): DueRow {
     memberName: "Eva Test",
     memberEmail: null,
     joinedAt: "2026-05-01",
-    joinedAtUnverified: false,
     hasMonth5Interview: false,
     hasMonth10Interview: false,
     ...over,

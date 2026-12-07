@@ -26,6 +26,7 @@ export default async function HelpPageRoute() {
       showMedicalHelp={can(session, "members.medical")}
       showSituationsHelp={can(session, "situations.manage")}
       showCompanyHelp={can(session, "members.company") && !can(session, "members.manage")}
+      showOrderHelp={can(session, "members.reorder") && !can(session, "members.manage")}
       settings={settings}
       canManageSettings={can(session, "chapter.settings")}
     />

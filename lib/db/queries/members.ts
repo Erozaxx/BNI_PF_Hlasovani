@@ -1,4 +1,4 @@
-import { eq, asc, and, isNotNull, ne, gte, sql, count, getTableColumns, type SQL } from "drizzle-orm";
+import { eq, asc, and, isNotNull, ne, gte, sql, getTableColumns, type SQL } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/neon-http";
 import { getSql } from "@/lib/db/client";
 import { member, memberFunction, chapterFunction } from "@/lib/db/schema";
@@ -720,12 +720,13 @@ export async function setPasswordFromLink(
 }
 
 /**
- * Count all members. Used to enforce the "complete list" guard in the
- * reorder endpoint (M-1).
+ * iter-053 (gate Q5 K1): id všech členů včetně neaktivních. Route
+ * `/api/members/reorder` z nich ověří, že seznam je přesně permutace všech
+ * členů (M-1), dřív než zapíše první řádek.
  */
-export async function getMemberCount(): Promise<number> {
-  const rows = await getDb().select({ value: count() }).from(member);
-  return rows[0]?.value ?? 0;
+export async function getMemberIds(): Promise<string[]> {
+  const rows = await getDb().select({ id: member.id }).from(member);
+  return rows.map((r) => r.id);
 }
 
 /**

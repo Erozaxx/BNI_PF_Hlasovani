@@ -17,14 +17,17 @@ import { roleLabel } from "@/lib/members/labels";
 import { LeadershipPasswordList } from "./LeadershipPasswordList";
 import { MedicalList } from "./MedicalList";
 import { MemberCompanyList } from "./MemberCompanyList";
+import { MemberOrderList } from "./MemberOrderList";
 import { MAX_MEDICAL_DAYS, medicalLabel } from "@/lib/members/medical";
 import { addDaysToDateString } from "@/lib/members/activity";
 
 export default async function AdminMembersPage() {
   // iter-043 (K16 A): s `members.manage` dnešní stránka, jen s `access.password_reset`
   // (moderátor, Člen výboru) zúžený seznam „Hesla vedení“.
+  // iter-053: + `members.reorder` (blok Pořadí členů), jinak by držitel jen
+  // tohoto práva měl API bez UI.
   const session = await requirePageSession({
-    anyOf: ["members.manage", "access.password_reset", "members.medical", "members.company"],
+    anyOf: ["members.manage", "access.password_reset", "members.medical", "members.company", "members.reorder"],
   });
 
   if (!can(session, "members.manage")) {
@@ -64,6 +67,19 @@ export default async function AdminMembersPage() {
           isInactive: !isMemberActive(m, todayPrague),
         }))
       : [];
+    // iter-053 (arch 5, gate změna 3): blok Pořadí členů pro držitele
+    // `members.reorder`. Do klienta jde jen pět polí, všichni členové včetně
+    // neaktivních a sebe v pořadí `getMembers()`, jinak route vrátí 400.
+    const showOrder = can(session, "members.reorder");
+    const orderRows = showOrder
+      ? allMembers.map((m) => ({
+          id: m.id,
+          name: m.name,
+          functionName: functions.get(m.id)?.name ?? null,
+          roleLabel: roleLabel(m.managementRole),
+          isInactive: !isMemberActive(m, todayPrague),
+        }))
+      : [];
     const showPasswords = can(session, "access.password_reset");
     const showCompany = can(session, "members.company");
     // iter-046 (arch 4.4): karta Medical pro držitele `members.medical`.
@@ -81,11 +97,18 @@ export default async function AdminMembersPage() {
     return (
       <div className="space-y-6">
         {!showPasswords && <h1 className="text-2xl font-bold text-text-main">Členové</h1>}
-        {showPasswords && showCompany && (
-          <p className="text-sm">
-            <a href="#firma-obor" className="text-primary hover:underline">
-              Firma a obor
-            </a>
+        {showPasswords && (showCompany || showOrder) && (
+          <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            {showCompany && (
+              <a href="#firma-obor" className="text-primary hover:underline">
+                Firma a obor
+              </a>
+            )}
+            {showOrder && (
+              <a href="#poradi" className="text-primary hover:underline">
+                Pořadí členů
+              </a>
+            )}
           </p>
         )}
         {showPasswords && <LeadershipPasswordList rows={rows} />}
@@ -97,6 +120,7 @@ export default async function AdminMembersPage() {
           />
         )}
         {showCompany && <MemberCompanyList rows={companyRows} />}
+        {showOrder && <MemberOrderList rows={orderRows} />}
       </div>
     );
   }

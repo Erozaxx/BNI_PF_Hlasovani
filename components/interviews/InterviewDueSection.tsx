@@ -66,11 +66,6 @@ function DueRow({
     <li className="py-3 flex flex-wrap items-center justify-between gap-2">
       <div>
         <span className="font-medium text-text-main">{entry.memberName}</span>
-        {entry.joinedAtUnverified && (
-          <Badge variant="warning" className="ml-2">
-            Neověřené datum vstupu
-          </Badge>
-        )}
       </div>
       <div className="flex flex-wrap gap-2 items-center text-sm">
         {entry.due5 && entry.due5SinceDays !== null && (
