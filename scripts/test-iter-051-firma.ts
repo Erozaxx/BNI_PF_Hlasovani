@@ -66,8 +66,8 @@ const perms = (o: {
   });
 
 // ── 1. Katalog ───────────────────────────────────────────────
-t("1. katalog: právo je v PERMISSIONS (33), v sadě moderátora, výchozí sadě funkce a delegovatelných, ne v NON_DELEGABLE", () => {
-  assert.equal(PERMISSIONS.length, 33);
+t("1. katalog: právo je v PERMISSIONS (34), v sadě moderátora, výchozí sadě funkce a delegovatelných, ne v NON_DELEGABLE", () => {
+  assert.equal(PERMISSIONS.length, 34); // iter-053: +members.reorder
   assert.ok(PERMISSIONS.includes(P));
   assert.ok(MODERATOR_ROLE_PERMISSIONS.includes(P));
   assert.ok(DEFAULT_FUNCTION_PERMISSIONS.includes(P));
@@ -214,7 +214,7 @@ t("9. MemberCompanyList: bez odkazu na detail a citlivých údajů, admin řáde
 t("10. menu a anyOf obsahují members.company, MobileNav práva nečte", () => {
   const layout = read("app/(app)/layout.tsx");
   assert.ok(layout.includes('can(session, "members.company")'));
-  assert.ok(page.includes('anyOf: ["members.manage", "access.password_reset", "members.medical", "members.company"]'));
+  assert.ok(page.includes('anyOf: ["members.manage", "access.password_reset", "members.medical", "members.company", "members.reorder"]'));
   assert.ok(!read("components/layout/MobileNav.tsx").includes("members.company"));
 });
 
@@ -222,11 +222,11 @@ t("11. nápověda: sekce jen s company, věta před „Z hesel mohou jen“, Adm
   const mod = read("components/help/sections/ModeratorHelp.tsx");
   assert.ok(/\{company && \(\s*<HelpSection\s+title="Firma a obor člena"/.test(mod));
   assert.ok(mod.includes("Změna se hned ukáže v Burze, v Klientských situacích a v exportu seznamu u schůzky."));
-  const a = mod.indexOf("Z údajů členů mohou upravit jen firmu a obor.");
+  const a = mod.indexOf("Z údajů členů mohou upravit jen firmu a obor a měnit pořadí členů."); // iter-053
   assert.ok(a > 0 && a < mod.indexOf("Z hesel mohou jen"));
   assert.ok(mod.includes("Ostatní správu členů a hesel dělá admin, Prezident a Viceprezident."));
   assert.ok(!mod.includes("To dělá admin, Prezident a Viceprezident."));
-  assert.ok(mod.includes("seznam Hesla členů a blok Firma a obor."));
+  assert.ok(mod.includes("seznam Hesla členů, blok Firma a obor a blok Pořadí členů.")); // iter-053
   assert.ok(read("components/help/sections/AdminHelp.tsx").includes("Firmu a obor mohou upravit i moderátor a Člen výboru, v menu Členové v bloku Firma a obor."));
   assert.ok(read("app/(app)/help/page.tsx").includes('showCompanyHelp={can(session, "members.company") && !can(session, "members.manage")}'));
   assert.ok(read("components/help/HelpPage.tsx").includes("company={showCompanyHelp}"));
@@ -236,7 +236,8 @@ t("11. nápověda: sekce jen s company, věta před „Z hesel mohou jen“, Adm
 
 t("12. zúžená větev: H1 Členové jen bez Hesel členů, skokový odkaz jen s oběma bloky", () => {
   assert.ok(page.includes('{!showPasswords && <h1 className="text-2xl font-bold text-text-main">Členové</h1>}'));
-  assert.ok(/\{showPasswords && showCompany && \(\s*<p className="text-sm">\s*<a href="#firma-obor"/.test(page));
+  // iter-053: řádek kotev i pro blok Pořadí členů
+  assert.ok(/\{showPasswords && \(showCompany \|\| showOrder\) && \(\s*<p className="[^"]*text-sm">\s*\{showCompany && \(\s*<a href="#firma-obor"/.test(page));
   assert.ok(page.includes("{showPasswords && <LeadershipPasswordList"));
 });
 

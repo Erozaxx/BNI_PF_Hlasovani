@@ -295,7 +295,7 @@ const tests: TestCase[] = [
     name: "7a. práva: 30 klíčů (iter-044: semafor.points), chapter.settings není nedelegovatelné ani v sadě moderátora a Člena výboru",
     run: () => {
       // iter-046 (M2): +members.medical, iter-049: +situations.manage, iter-051: +members.company
-      assert.equal(PERMISSIONS.length, 33);
+      assert.equal(PERMISSIONS.length, 34);
       assert.ok((PERMISSIONS as readonly string[]).includes("chapter.settings"));
       assert.ok(!NON_DELEGABLE.includes("chapter.settings"));
       assert.ok(!MODERATOR_ROLE_PERMISSIONS.includes("chapter.settings"));

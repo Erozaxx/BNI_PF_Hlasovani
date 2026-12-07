@@ -312,7 +312,7 @@ const tests: TestCase[] = [
       for (const p of ATT_PERMS) assert.ok((PERMISSIONS as readonly string[]).includes(p), p);
       for (const p of ATT_PERMS) assert.ok(!DEFAULT_FUNCTION_PERMISSIONS.includes(p), `výchozí sada: ${p}`);
       // iter-046 (M2): +members.medical
-      assert.equal(PERMISSIONS.length, 33, "iter-051: +members.company, iter-049: +situations.manage, iter-046: +members.medical, iter-044: +semafor.points, iter-043: +access.password_reset, iter-040: +attendance.internal_manage, iter-041: +semafor.view_all, +semafor.import, iter-042: +chapter.settings");
+      assert.equal(PERMISSIONS.length, 34, "iter-053: +members.reorder, iter-051: +members.company, iter-049: +situations.manage, iter-046: +members.medical, iter-044: +semafor.points, iter-043: +access.password_reset, iter-040: +attendance.internal_manage, iter-041: +semafor.view_all, +semafor.import, iter-042: +chapter.settings");
       // jediné místo, kde příznak mění práva, je permissionsFor
       const src = stripComments(read("lib/auth/permissions.ts"));
       assert.ok(/input\.attendanceManager/.test(src));

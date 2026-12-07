@@ -1,34 +1,26 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { DndContext, closestCenter } from "@dnd-kit/core";
 import {
-  DndContext,
-  closestCenter,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from "@dnd-kit/core";
-import {
-  arrayMove,
   SortableContext,
-  sortableKeyboardCoordinates,
   useSortable,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import Link from "next/link";
 import { Badge, type BadgeVariant } from "@/components/ui/Badge";
-import { useToast } from "@/components/ui/Toast";
 import { roleLabel } from "@/lib/members/labels";
+import { useMemberReorder } from "./useMemberReorder";
 
 /**
  * iter-037 (T-003c, arch 8.1): seznam členů jako karty. Tabulka na 390 px
  * přetékala a deaktivace ani funkce se do buňky nevejdou. Údaje člena se
  * upravují na stránce člena (`/admin/members/[id]`), tady jen přehled,
  * štítky a přetahování pořadí.
+ *
+ * iter-053 (arch U1): logika přetahování (senzory, optimistický přesun, POST,
+ * rollback, refresh) je v hooku `useMemberReorder`, sdílí ji blok Pořadí členů
+ * (`MemberOrderList`) v zúženém pohledu. Vzhled a DOM tady beze změny.
  */
 export interface MemberRow {
   id: string;
@@ -151,50 +143,7 @@ function SortableMemberCard({ m }: { m: MemberRow }) {
 }
 
 export function SortableMemberList({ members }: SortableMemberListProps) {
-  const router = useRouter();
-  const { showToast } = useToast();
-  const [items, setItems] = useState<MemberRow[]>(members);
-
-  // Sync local optimistic state with server props after router.refresh()
-  // (e.g. when a member is added/removed/imported), otherwise the new row
-  // would not appear until a hard reload (H-1).
-  useEffect(() => {
-    setItems(members);
-  }, [members]);
-
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
-  );
-
-  async function handleDragEnd(event: DragEndEvent) {
-    const { active, over } = event;
-    if (!over || active.id === over.id) return;
-
-    const oldIndex = items.findIndex((m) => m.id === active.id);
-    const newIndex = items.findIndex((m) => m.id === over.id);
-    if (oldIndex === -1 || newIndex === -1) return;
-
-    const previous = items;
-    const reordered = arrayMove(items, oldIndex, newIndex);
-    setItems(reordered); // optimistic
-
-    try {
-      const res = await fetch("/api/members/reorder", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderedIds: reordered.map((m) => m.id) }),
-      });
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
-      }
-      showToast("success", "Pořadí členů uloženo.");
-      router.refresh();
-    } catch {
-      setItems(previous); // rollback
-      showToast("error", "Nepodařilo se uložit pořadí.");
-    }
-  }
+  const { items, sensors, handleDragEnd } = useMemberReorder(members);
 
   return (
     // Stabilní `id` (backlog iter-037): bez něj dnd-kit generuje `DndDescribedBy-N`

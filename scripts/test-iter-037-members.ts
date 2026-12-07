@@ -107,6 +107,8 @@ const TODAY_MODERATOR: Permission[] = [
   "situations.manage",
   // iter-051: firma a obor člena (gate Q1 A).
   "members.company",
+  // iter-053: pořadí členů (gate Q1 G1).
+  "members.reorder",
 ];
 
 // Tabulka akce -> právo (arch 6.6, upravená o změny zadání).
@@ -191,7 +193,8 @@ const ROUTE_TABLE: Array<[string, string]> = [
   ["app/api/meetings/[id]/import-guests/route.ts", '["meetings.manage", "guests.manage"]'],
   ["app/api/events/[eventId]/export/csv/route.ts", '"events.manage"'],
   ["app/api/status/delivery/route.ts", '"ops.view"'],
-  ["app/api/members/reorder/route.ts", '"members.manage"'],
+  // iter-053 (gate Q1 G1): reorder má Origin a canAny(manage, reorder), kontrolu
+  // převzal test-iter-053-poradi.ts (test 3).
 ];
 
 const PAGE_TABLE: Array<[string, string]> = [
@@ -210,7 +213,8 @@ const PAGE_TABLE: Array<[string, string]> = [
   ["app/(app)/burza/pomoc/page.tsx", 'permission: "burza.manage"'],
   // iter-046 (M2): + members.medical
   // iter-051 (gate Q6 A): + members.company
-  ["app/(app)/admin/members/page.tsx", 'anyOf: ["members.manage", "access.password_reset", "members.medical", "members.company"]'],
+  // iter-053: + members.reorder
+  ["app/(app)/admin/members/page.tsx", 'anyOf: ["members.manage", "access.password_reset", "members.medical", "members.company", "members.reorder"]'],
   ["app/(app)/admin/categories/page.tsx", 'permission: "categories.manage"'],
 ];
 
@@ -247,8 +251,8 @@ const tests: TestCase[] = [
       // iter-040: +1 (attendance.internal_manage), iter-041: +2 (semafor.view_all, semafor.import).
       // iter-042: +1 (chapter.settings). iter-043: +1 (access.password_reset). iter-044: +1 (semafor.points).
       // iter-046 (M2): +1 (members.medical). iter-049: +1 (situations.manage).
-      // iter-051: +1 (members.company).
-      assert.equal(PERMISSIONS.length, 33);
+      // iter-051: +1 (members.company). iter-053: +1 (members.reorder).
+      assert.equal(PERMISSIONS.length, 34);
     },
   },
   {
@@ -1293,6 +1297,8 @@ const tests: TestCase[] = [
         "app/(app)/admin/members/CreateMemberForm.tsx",
         "app/(app)/admin/members/EditMemberCompanyForm.tsx",
         "app/(app)/admin/members/MemberCompanyList.tsx", // iter-051 (gate změna 8)
+        "app/(app)/admin/members/MemberOrderList.tsx", // iter-053 (gate změna 8)
+        "app/(app)/admin/members/useMemberReorder.ts", // iter-053
         "app/(app)/admin/members/EditMemberEmailForm.tsx",
         "app/(app)/admin/members/EditMemberJoinedAtForm.tsx",
         "app/(app)/admin/members/ImportMembersForm.tsx",
@@ -1370,6 +1376,8 @@ const tests: TestCase[] = [
         "components/help/sections/AdminHelp.tsx",
         "components/help/sections/ModeratorHelp.tsx",
         "components/help/HelpPage.tsx",
+        "app/(app)/admin/members/MemberOrderList.tsx", // iter-053
+        "app/(app)/admin/members/useMemberReorder.ts", // iter-053
       ]) {
         assert.ok(!read(f).includes(dash), `${f}: em dash`);
       }

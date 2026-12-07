@@ -24,7 +24,6 @@ import type { LeaderOption } from "./InterviewListTable";
 export interface DueTableEntry {
   memberId: string;
   memberName: string;
-  joinedAtUnverified: boolean;
   due5: boolean;
   due10: boolean;
   due5SinceDays: number | null;
@@ -168,11 +167,6 @@ export function InterviewDueTable({
                     <tr className="border-b border-border">
                       <td className="px-3 sm:px-4 py-3">
                         <span className="font-medium text-text-main">{entry.memberName}</span>
-                        {entry.joinedAtUnverified && (
-                          <Badge variant="warning" className="ml-2">
-                            Neověřené datum vstupu
-                          </Badge>
-                        )}
                       </td>
                       {(["5", "10"] as const).map((t) => (
                         <td key={t} className="px-3 sm:px-4 py-3">

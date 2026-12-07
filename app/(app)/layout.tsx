@@ -22,7 +22,9 @@ export default async function AppLayout({
   // iter-037 (arch 6.3): menu podle práv. Dnešní moderátor vidí totéž co
   // před iter-037 (Akce, Časovače, Pohovory, Provoz, Heslo), Členové a
   // Kategorie jen admin (`categories.manage`). Členové: `members.manage`, nebo
-  // iter-043 `access.password_reset` (moderátor vidí zúžený seznam hesel vedení).
+  // iter-043 `access.password_reset` (moderátor vidí zúžený seznam hesel vedení),
+  // iter-046 `members.medical`, iter-051 `members.company` a iter-053
+  // `members.reorder` (blok Pořadí členů v zúženém pohledu).
   // iter-042: vypnuté části (Master mind, Burza, Semafor) zmizí z menu.
   const settings = await getChapterSettings();
   const show = {
@@ -38,7 +40,8 @@ export default async function AppLayout({
       can(session, "members.manage") ||
       can(session, "access.password_reset") ||
       can(session, "members.medical") ||
-      can(session, "members.company"),
+      can(session, "members.company") ||
+      can(session, "members.reorder"),
     categories: can(session, "categories.manage"),
     // iter-046 (P1): sekce Účet pro každého přihlášeného, heslo smí mít každý člen.
     settings: true,
