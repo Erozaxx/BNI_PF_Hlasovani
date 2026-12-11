@@ -316,7 +316,7 @@ t("8. tajnost: receiver_enc nikde, revealReceiver jen v povolených souborech, r
   const snake = only(/receiver_id/).sort();
   assert.deepEqual(snake, ["lib/db/queries/gifts.ts", "lib/db/schema.ts", "lib/gifts/ddl.ts"]);
   const camel = only(/\breceiverId\b/).sort();
-  assert.deepEqual(camel, ["lib/db/queries/gifts.ts", "lib/db/schema.ts", "lib/gifts/draw.ts", "lib/gifts/start.ts"]);
+  assert.deepEqual(camel, ["lib/db/queries/gifts.ts", "lib/db/schema.ts", "lib/gifts/draw.ts", "lib/gifts/ideas.ts", "lib/gifts/reveal.ts", "lib/gifts/start.ts"]);
 
   // V queries/gifts.ts se receiver_id smí objevit jen v zápisu (insertParticipantsSql) a ve čtení revealReceiverSql.
   const q = strip(read("lib/db/queries/gifts.ts"));

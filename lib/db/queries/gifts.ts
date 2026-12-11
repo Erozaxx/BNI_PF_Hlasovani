@@ -16,6 +16,7 @@ import { drizzle } from "drizzle-orm/neon-http";
 import { getSql } from "@/lib/db/client";
 import { memberActiveSql } from "@/lib/db/queries/member-active";
 import { CLAIM_STALE_MINUTES } from "@/lib/attendance/cron-plan";
+import { normalizeObor, type ShopTipCandidate } from "@/lib/gifts/ideas";
 
 function getDb() {
   return drizzle(getSql());
@@ -481,5 +482,53 @@ export async function listCronTargets(drawId: string, today: string): Promise<Cr
     unwrapped: Boolean(r.unwrapped),
     bought: Boolean(r.bought),
     todayRow: r.gm_kind ? { kind: r.gm_kind, sent: Boolean(r.gm_sent) } : null,
+  }));
+}
+
+// ── Nápady a tip (sekce 21, Q5 A) ────────────────────────────
+
+/** Přesná shoda `trim(member.obor)` na `gift_obor_ideas.obor`, `trimmed` už je oříznutý. */
+export function oborIdeasSql(trimmed: string): SQL {
+  return sql`SELECT ideas FROM gift_obor_ideas WHERE obor = ${trimmed} LIMIT 1`;
+}
+
+/** JSONB nápadů pro obor, nebo `null` bez shody (volající použije záložní sadu). */
+export async function getIdeasJsonForObor(obor: string | null): Promise<unknown | null> {
+  const trimmed = normalizeObor(obor);
+  if (!trimmed) return null;
+  const result = await getDb().execute<{ ideas: unknown }>(oborIdeasSql(trimmed));
+  return result.rows[0]?.ideas ?? null;
+}
+
+/**
+ * Kandidáti na tip: aktivní členové, jejichž obor má `sells_gifts`, bez dárce a
+ * obdarovaného. Čte jen `gift_obor_ideas` a `member`, ne `gift_participant`.
+ */
+export function shopTipCandidatesSql(giverId: string, receiverId: string): SQL {
+  return sql`
+    SELECT m.id, m.name, m.company, m.obor, i.shop_hint
+    FROM member m
+    JOIN gift_obor_ideas i ON i.obor = btrim(m.obor)
+    WHERE ${memberActiveSql("m")}
+      AND i.sells_gifts = true
+      AND m.id <> ${giverId}::uuid AND m.id <> ${receiverId}::uuid
+    ORDER BY m.id
+  `;
+}
+
+export async function listShopTipCandidates(giverId: string, receiverId: string): Promise<ShopTipCandidate[]> {
+  const result = await getDb().execute<{
+    id: string;
+    name: string;
+    company: string | null;
+    obor: string | null;
+    shop_hint: string | null;
+  }>(shopTipCandidatesSql(giverId, receiverId));
+  return result.rows.map((r) => ({
+    memberId: r.id,
+    name: r.name,
+    company: r.company,
+    obor: r.obor,
+    shopHint: r.shop_hint,
   }));
 }

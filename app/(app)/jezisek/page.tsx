@@ -64,7 +64,7 @@ export default async function GiftPage() {
       } else if (decision.status !== "ok") {
         member = <p className="text-text-main">{GIFT_TEXTS.notInDraw}</p>;
       } else {
-        const reveal = participant.unwrapped ? await buildReveal(participant.id) : null;
+        const reveal = participant.unwrapped ? await buildReveal(participant.id, participant.giverId) : null;
         member = (
           <Card>
             <GiftBox

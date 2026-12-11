@@ -28,7 +28,7 @@ export default async function GiftLinkPage({ params }: { params: Promise<{ token
   try {
     const verdict = await verifyGiftToken(token, await currentClientIp());
     if (verdict.status === "ok") {
-      const reveal = verdict.participant.unwrapped ? await buildReveal(verdict.participant.id) : null;
+      const reveal = verdict.participant.unwrapped ? await buildReveal(verdict.participant.id, verdict.participant.giverId) : null;
       loaded = {
         priceText: verdict.draw.priceText,
         exchangeDate: verdict.draw.exchangeDate,

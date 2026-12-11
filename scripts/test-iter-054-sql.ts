@@ -22,7 +22,9 @@ import {
   insertDrawSql,
   insertParticipantsSql,
   insertStartMailsSql,
+  oborIdeasSql,
   revealReceiverSql,
+  shopTipCandidatesSql,
 } from "../lib/db/queries/gifts";
 
 interface PgLite {
@@ -226,6 +228,38 @@ async function main() {
   }
   assert.ok(bad, "ideas musí být pole");
   ok("gift_obor_ideas: CHECK na pole");
+
+  // ── 11. Nápady podle oboru: přesná shoda trim(obor) ──────
+  await db.exec(
+    `INSERT INTO gift_obor_ideas (obor, ideas, sells_gifts, shop_hint) VALUES
+       ('Knihy', '[{"text":"a","priceCzk":100}]'::jsonb, true, 'Nakup v prodejně.'),
+       ('Reality', '[{"text":"b","priceCzk":200}]'::jsonb, false, NULL),
+       ('Kavárna', '[{"text":"c","priceCzk":300}]'::jsonb, true, NULL)`
+  );
+  assert.equal((await run(oborIdeasSql("Knihy"))).length, 1);
+  assert.equal((await run(oborIdeasSql("knihy"))).length, 0, "přesná shoda, ne bez ohledu na velikost");
+  assert.equal((await run(oborIdeasSql("Knihy a papír"))).length, 0, "bez shody se použije záložní sada");
+  ok("oborIdeasSql: přesná shoda na obor, bez shody žádný řádek");
+
+  // ── 12. Tip: aktivní prodejci, bez dárce a obdarovaného ──
+  const setObor = (id: string, obor: string) => db.exec(`UPDATE member SET obor = '${obor}', company = 'Firma ${obor}' WHERE id = '${id}'`);
+  const giver = await mk("Dárce", { order: 20 });
+  const receiver = await mk("Obdarovaný", { order: 21 });
+  const shopA = await mk("ProdejceA", { order: 22 });
+  const shopB = await mk("ProdejceB", { order: 23 });
+  const shopOff = await mk("ProdejceNeaktivni", { order: 24, deact: "2026-01-01T00:00:00Z" });
+  const noShop = await mk("Realitka", { order: 25 });
+  await setObor(giver, " Knihy ");
+  await setObor(receiver, "Kavárna");
+  await setObor(shopA, " Knihy");
+  await setObor(shopB, "Kavárna ");
+  await setObor(shopOff, "Knihy");
+  await setObor(noShop, "Reality");
+  const cands = await run(shopTipCandidatesSql(giver, receiver));
+  assert.deepEqual(cands.map((r) => r.name).sort(), ["ProdejceA", "ProdejceB"]);
+  assert.equal(cands.find((r) => r.name === "ProdejceA")?.shop_hint, "Nakup v prodejně.");
+  assert.equal((await run(shopTipCandidatesSql(shopA, shopB))).filter((r) => r.name === "Dárce").length, 1, "dárce z jiné dvojice smí být tip");
+  ok("shopTipCandidatesSql: obor po trim, jen sells_gifts, jen aktivní, bez dárce a obdarovaného");
 
   await db.close();
   console.log(`\n${n} testů prošlo`);

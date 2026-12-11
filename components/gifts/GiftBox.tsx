@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { setGiftBought, unwrapGift, type GiftVia } from "@/actions/gifts";
 import { BoughtSlider } from "@/components/gifts/BoughtSlider";
+import { GiftIdeas } from "@/components/gifts/GiftIdeas";
 import type { GiftReveal } from "@/lib/gifts/reveal";
 import { GIFT_TEXTS } from "@/lib/gifts/texts";
 import "./gifts.css";
@@ -150,6 +151,8 @@ export function GiftBox({ via, priceText, dayText, initialReveal, initialBought 
           />
         </div>
       )}
+
+      {reveal?.status === "ok" && phase !== "opening" && <GiftIdeas ideas={reveal.ideas} tip={reveal.tip} />}
 
       {error && (
         <p role="alert" className="text-sm text-danger">

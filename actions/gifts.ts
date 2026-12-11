@@ -82,7 +82,7 @@ export async function unwrapGift(via: GiftVia): Promise<ActionResult<UnwrapData>
     const r = await resolveParticipant(via);
     if (!r.ok) return { success: false, error: r.error };
     await markUnwrapped(r.participant.id);
-    const reveal = await buildReveal(r.participant.id);
+    const reveal = await buildReveal(r.participant.id, r.participant.giverId);
     return { success: true, data: { reveal } };
   } catch (err) {
     console.error(`[unwrapGift] failed: ${errClass(err)}`);

@@ -102,5 +102,5 @@ export const GIFT_MAIL = {
   signature: "Ježíšek",
 } as const;
 
-/** Nápady a tip se v mailu „buy“ nabízejí jen s commitem 2 (vlna 2, arch 12). */
-export const GIFT_IDEAS_ENABLED = false;
+/** Mail „buy“ odkazuje na nápady a tip (commit 2, vlna 2, arch 12). Bez nich by odkaz říkal „Tvůj balíček“. */
+export const GIFT_IDEAS_ENABLED = true;
