@@ -15,6 +15,7 @@ import { DashboardBurza } from "@/components/burza/DashboardBurza";
 import { DashboardAttendance } from "@/components/attendance/DashboardAttendance";
 import { formatWeekdayFull } from "@/lib/attendance/rules";
 import { getChapterSettings } from "@/lib/db/queries/chapter-settings";
+import { DashboardGift } from "@/components/gifts/DashboardGift";
 
 export default async function DashboardPage() {
   const session = await requirePageSession();
@@ -54,6 +55,9 @@ export default async function DashboardPage() {
           </div>
         </Card>
       )}
+
+      {/* iter-054: Ježíškování, karta jen účastníkovi aktivního losování */}
+      <DashboardGift memberId={session.memberId} />
 
       {/* Meeting status */}
       {upcomingMeeting ? (

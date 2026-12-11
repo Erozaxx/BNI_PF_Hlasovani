@@ -17,6 +17,8 @@ export interface MobileNavShow {
   status: boolean;
   members: boolean;
   categories: boolean;
+  /** iter-054: Ježíškování jen pro `gifts.manage`. */
+  gifts: boolean;
   settings: boolean;
   /** iter-046: „Nastavit heslo“ bez hesla, jinak „Heslo“. */
   passwordLabel: string;
@@ -164,6 +166,15 @@ export function MobileNav({ show, name }: MobileNavProps) {
             onClick={() => setOpen(false)}
           >
             Provoz
+          </Link>
+        )}
+        {show.gifts && (
+          <Link
+            href="/jezisek"
+            className="block px-3 py-2 rounded-lg text-sm hover:bg-background"
+            onClick={() => setOpen(false)}
+          >
+            Ježíškování
           </Link>
         )}
         <Link

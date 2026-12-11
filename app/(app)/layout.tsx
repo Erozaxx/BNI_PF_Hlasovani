@@ -43,6 +43,8 @@ export default async function AppLayout({
       can(session, "members.company") ||
       can(session, "members.reorder"),
     categories: can(session, "categories.manage"),
+    // iter-054: Ježíškování v menu jen pro správu, účastníci mají kartu na dashboardu a mail.
+    gifts: can(session, "gifts.manage"),
     // iter-046 (P1): sekce Účet pro každého přihlášeného, heslo smí mít každý člen.
     settings: true,
     passwordLabel:
@@ -75,6 +77,7 @@ export default async function AppLayout({
           {show.timers && <NavLink href="/timers">Časovače</NavLink>}
           {show.interviews && <NavLink href="/interviews">Pohovory</NavLink>}
           {show.status && <NavLink href="/status">Provoz</NavLink>}
+          {show.gifts && <NavLink href="/jezisek">Ježíškování</NavLink>}
           <NavLink href="/archive">Archiv</NavLink>
           <NavLink href="/help">Nápověda</NavLink>
 

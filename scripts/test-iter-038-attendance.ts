@@ -312,7 +312,7 @@ const tests: TestCase[] = [
       for (const p of ATT_PERMS) assert.ok((PERMISSIONS as readonly string[]).includes(p), p);
       for (const p of ATT_PERMS) assert.ok(!DEFAULT_FUNCTION_PERMISSIONS.includes(p), `výchozí sada: ${p}`);
       // iter-046 (M2): +members.medical
-      assert.equal(PERMISSIONS.length, 34, "iter-053: +members.reorder, iter-051: +members.company, iter-049: +situations.manage, iter-046: +members.medical, iter-044: +semafor.points, iter-043: +access.password_reset, iter-040: +attendance.internal_manage, iter-041: +semafor.view_all, +semafor.import, iter-042: +chapter.settings");
+      assert.equal(PERMISSIONS.length, 35, "iter-054: +gifts.manage, iter-053: +members.reorder, iter-051: +members.company, iter-049: +situations.manage, iter-046: +members.medical, iter-044: +semafor.points, iter-043: +access.password_reset, iter-040: +attendance.internal_manage, iter-041: +semafor.view_all, +semafor.import, iter-042: +chapter.settings");
       // jediné místo, kde příznak mění práva, je permissionsFor
       const src = stripComments(read("lib/auth/permissions.ts"));
       assert.ok(/input\.attendanceManager/.test(src));
@@ -1230,7 +1230,7 @@ const tests: TestCase[] = [
       );
       const cv = cfg.crons.filter((c) => c.path === "/api/cron/close-voting");
       assert.deepEqual(cv, [{ path: "/api/cron/close-voting", schedule: "0 5 * * *" }]);
-      assert.equal(cfg.crons.length, 8);
+      assert.equal(cfg.crons.length, 10); // iter-054: +2 crony gifts
       // Hobby: každý cron nejvýš jednou denně (minuta 0, pevná hodina), do limitu 100
       for (const c of cfg.crons) assert.match(c.schedule, /^0 \d{1,2} \* \* \*$/);
       assert.equal(new Set(cfg.crons.map((c) => `${c.path} ${c.schedule}`)).size, cfg.crons.length);

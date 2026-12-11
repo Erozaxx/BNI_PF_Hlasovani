@@ -67,7 +67,7 @@ const perms = (o: {
 
 // ── 1. Katalog ───────────────────────────────────────────────
 t("1. katalog: právo je v PERMISSIONS (34), v sadě moderátora, výchozí sadě funkce a delegovatelných, ne v NON_DELEGABLE", () => {
-  assert.equal(PERMISSIONS.length, 34); // iter-053: +members.reorder
+  assert.equal(PERMISSIONS.length, 35); // iter-053: +members.reorder, iter-054: +gifts.manage
   assert.ok(PERMISSIONS.includes(P));
   assert.ok(MODERATOR_ROLE_PERMISSIONS.includes(P));
   assert.ok(DEFAULT_FUNCTION_PERMISSIONS.includes(P));

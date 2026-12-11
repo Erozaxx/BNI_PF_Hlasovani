@@ -1,0 +1,120 @@
+/* iter-054: balíček Ježíškování a šoupátko. Jen transform a opacity, ~800 ms. */
+
+.gift-box {
+  display: block;
+  margin: 0 auto;
+  width: 220px;
+  max-width: 100%;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.gift-box:focus-visible {
+  outline: 3px solid #605be5;
+  outline-offset: 4px;
+}
+.gift-box:disabled {
+  cursor: default;
+}
+.gift-box svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.gift-box--working svg {
+  animation: gift-shake 0.45s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+
+.gift-box--open .gift-lid {
+  animation: gift-lid-away 0.8s ease-in forwards;
+}
+.gift-box--open .gift-bow {
+  animation: gift-bow-drop 0.8s ease-in forwards;
+}
+
+@keyframes gift-shake {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-3deg); }
+  75% { transform: rotate(3deg); }
+}
+@keyframes gift-lid-away {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  100% { transform: translate(40px, -70px) rotate(24deg); opacity: 0; }
+}
+@keyframes gift-bow-drop {
+  0% { transform: translate(0, 0); opacity: 1; }
+  100% { transform: translate(-30px, 60px); opacity: 0; }
+}
+
+.gift-reveal-name {
+  animation: gift-fade-in 0.4s ease-out both;
+}
+@keyframes gift-fade-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Šoupátko */
+.gift-slider {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  height: 52px;
+  padding: 0;
+  border: 2px solid #d0d0d0;
+  border-radius: 26px;
+  background: #e8e8e8;
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+  transition: background-color 0.2s ease-out, border-color 0.2s ease-out;
+}
+.gift-slider[aria-checked="true"] {
+  background: #2d7a3a;
+  border-color: #2d7a3a;
+}
+.gift-slider:focus-visible {
+  outline: 3px solid #605be5;
+  outline-offset: 3px;
+}
+.gift-slider[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: default;
+}
+.gift-slider-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  transition: transform 0.2s ease-out;
+}
+.gift-slider-thumb--drag {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gift-box--working svg,
+  .gift-box--open .gift-lid,
+  .gift-box--open .gift-bow,
+  .gift-reveal-name {
+    animation: none;
+  }
+  .gift-box--open .gift-lid,
+  .gift-box--open .gift-bow {
+    opacity: 0;
+  }
+  .gift-slider,
+  .gift-slider-thumb {
+    transition: none;
+  }
+}

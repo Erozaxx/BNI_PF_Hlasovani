@@ -340,7 +340,10 @@ const cases: TestCase[] = [
       const schema = readSrc("lib/db/schema.ts");
       assert.ok(schema.includes('export const burzaContact = pgTable('));
       assert.ok(schema.includes('export const burzaContactUse = pgTable('));
-      const useDef = schema.slice(schema.indexOf("export const burzaContactUse"));
+      // iter-054: definice jen do další tabulky (za ní už je gift_draw s created_by).
+      const useStart = schema.indexOf("export const burzaContactUse");
+      const useNext = schema.indexOf("export const ", useStart + 10);
+      const useDef = schema.slice(useStart, useNext === -1 ? undefined : useNext);
       assert.ok(!useDef.includes("created_by"));
       assert.ok(useDef.includes('"bcu_once"'));
       const help = schema.slice(schema.indexOf("export const burzaHelp ="), schema.indexOf("export const burzaContact ="));

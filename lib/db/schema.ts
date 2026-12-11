@@ -1777,3 +1777,104 @@ export const clientSituationAnalysis = pgTable(
     ),
   })
 );
+
+// ============================================================
+// GIFTS (iter-054): Ježíškování, tajné vánoční losování dárků.
+// DDL žije v lib/gifts/ddl.ts. Definice tu je kvůli `drizzle-kit push`,
+// jinak by tabulky navrhl smazat. Dotazy jsou surové SQL (lib/db/queries/gifts.ts).
+// Páry se nešifrují (gate Q3 B): `receiver_id` čte jen `revealReceiver`.
+// ============================================================
+export const giftDraw = pgTable(
+  "gift_draw",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    status: text("status").notNull().default("preparing"),
+    priceText: text("price_text").notNull(),
+    exchangeDate: date("exchange_date").notNull(),
+    participantCount: integer("participant_count").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    createdBy: uuid("created_by").references(() => member.id, {
+      onDelete: "set null",
+    }),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+  },
+  (table) => ({
+    statusCheck: check(
+      "gd_status",
+      sql`${table.status} IN ('preparing', 'active', 'closed')`
+    ),
+    priceCheck: check(
+      "gd_price",
+      sql`char_length(${table.priceText}) BETWEEN 1 AND 100`
+    ),
+    countCheck: check("gd_count", sql`${table.participantCount} >= 2`),
+    oneOpen: uniqueIndex("gd_one_open")
+      .on(sql`(true)`)
+      .where(sql`${table.status} IN ('preparing', 'active')`),
+  })
+);
+
+export const giftParticipant = pgTable(
+  "gift_participant",
+  {
+    id: uuid("id").primaryKey(),
+    drawId: uuid("draw_id")
+      .notNull()
+      .references(() => giftDraw.id, { onDelete: "cascade" }),
+    giverId: uuid("giver_id")
+      .notNull()
+      .references(() => member.id, { onDelete: "cascade" }),
+    receiverId: uuid("receiver_id").references(() => member.id, {
+      onDelete: "set null",
+    }),
+    tokenHash: text("token_hash").notNull(),
+    unwrappedAt: timestamp("unwrapped_at", { withTimezone: true }),
+    boughtAt: timestamp("bought_at", { withTimezone: true }),
+  },
+  (table) => ({
+    drawGiver: unique("gp_draw_giver").on(table.drawId, table.giverId),
+    tokenUnique: unique("gp_token").on(table.tokenHash),
+  })
+);
+
+export const giftMail = pgTable(
+  "gift_mail",
+  {
+    participantId: uuid("participant_id")
+      .notNull()
+      .references(() => giftParticipant.id, { onDelete: "cascade" }),
+    mailDay: date("mail_day").notNull(),
+    kind: text("kind").notNull(),
+    claimedAt: timestamp("claimed_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    resendEmailId: text("resend_email_id"),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.participantId, table.mailDay] }),
+    kindCheck: check("gm_kind", sql`${table.kind} IN ('start', 'look', 'buy')`),
+  })
+);
+
+export const giftOborIdeas = pgTable(
+  "gift_obor_ideas",
+  {
+    obor: text("obor").primaryKey(),
+    ideas: jsonb("ideas").notNull(),
+    sellsGifts: boolean("sells_gifts").notNull().default(false),
+    shopHint: text("shop_hint"),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => ({
+    ideasArray: check("goi_ideas_array", sql`jsonb_typeof(${table.ideas}) = 'array'`),
+    hintLen: check(
+      "goi_hint_len",
+      sql`${table.shopHint} IS NULL OR char_length(${table.shopHint}) <= 300`
+    ),
+  })
+);
