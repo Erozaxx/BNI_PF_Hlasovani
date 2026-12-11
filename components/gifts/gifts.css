@@ -83,7 +83,7 @@
   outline: 3px solid #605be5;
   outline-offset: 3px;
 }
-.gift-slider:disabled {
+.gift-slider[aria-disabled="true"] {
   opacity: 0.6;
   cursor: default;
 }

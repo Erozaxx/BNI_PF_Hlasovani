@@ -75,6 +75,7 @@ export function GiftBox({ via, priceText, dayText, initialReveal, initialBought 
         await new Promise((resolve) => setTimeout(resolve, ANIMATION_MS));
       }
       setReveal(res.data.reveal);
+      setPhase("idle");
     } catch {
       setPhase("idle");
       setError(GIFT_TEXTS.unwrapFailed);

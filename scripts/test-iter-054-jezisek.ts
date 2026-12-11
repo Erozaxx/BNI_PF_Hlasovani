@@ -412,4 +412,12 @@ t("8i. texty: žádný jiný název než Ježíšek, nadpis Ježíškování 202
   assert.equal(GIFT_TEXTS.receiverGone, "Člověk, kterému kupuješ, už v chapteru není. Ozvi se vedení.");
 });
 
+t("8j. GiftBox: po rozbalení se fáze vrací na idle, šoupátko nepoužívá disabled", () => {
+  const box = readFileSync("components/gifts/GiftBox.tsx", "utf8");
+  assert.ok(/setReveal\(res\.data\.reveal\);\s*setPhase\("idle"\);/.test(box), "po setReveal následuje setPhase(idle)");
+  const slider = readFileSync("components/gifts/BoughtSlider.tsx", "utf8");
+  assert.ok(!/(?<![-\w])disabled=\{/.test(slider), "šoupátko nesmí mít atribut disabled (ztráta fokusu)");
+  assert.ok(slider.includes("aria-disabled"));
+});
+
 console.log(`\n${n} testů prošlo`);

@@ -96,7 +96,7 @@ export function BoughtSlider({ checked, disabled, ariaLabel, labelOn, labelOff, 
         role="switch"
         aria-checked={checked}
         aria-label={ariaLabel}
-        disabled={disabled}
+        aria-disabled={disabled ? true : undefined}
         className="gift-slider"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
