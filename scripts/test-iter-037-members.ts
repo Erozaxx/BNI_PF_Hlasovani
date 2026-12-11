@@ -252,7 +252,7 @@ const tests: TestCase[] = [
       // iter-042: +1 (chapter.settings). iter-043: +1 (access.password_reset). iter-044: +1 (semafor.points).
       // iter-046 (M2): +1 (members.medical). iter-049: +1 (situations.manage).
       // iter-051: +1 (members.company). iter-053: +1 (members.reorder).
-      assert.equal(PERMISSIONS.length, 34);
+      assert.equal(PERMISSIONS.length, 35); // iter-054: +gifts.manage
     },
   },
   {

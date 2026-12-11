@@ -115,7 +115,17 @@ export type OpsEventKind =
   | "semafor.activity-deleted"
   // iter-042 (B5, security bod 6): změna Nastavení chapteru. Jednorázová událost
   // s vlastním runId. Bez jmen, `memberId` a e-mailu, v detailu jen klíče a hodnoty.
-  | "settings.changed";
+  | "settings.changed"
+  // iter-054 (arch 10, m7): Ježíškování. Cron a souhrny jen v počtech, nikdy
+  // druh mailu na osobu ani obdarovaný. `gift.cron-summary` a `gift.mail-failed`
+  // jsou UVNITŘ běhu cronu, proto NEjsou v TERMINAL_KINDS. Události z GUI
+  // (vlastní runId) jsou jednorázové, tedy v TERMINAL_KINDS.
+  | "gift.draw-started"
+  | "gift.start-summary"
+  | "gift.draw-cancelled"
+  | "gift.draw-closed"
+  | "gift.cron-summary"
+  | "gift.mail-failed";
 
 /**
  * Explicitní množina terminálních kindů (3.3, MAJOR-2 review T-002).
@@ -164,6 +174,10 @@ export const TERMINAL_KINDS: readonly OpsEventKind[] = [
   "semafor.points-deleted",
   "semafor.activity-deleted",
   "settings.changed",
+  "gift.draw-started",
+  "gift.start-summary",
+  "gift.draw-cancelled",
+  "gift.draw-closed",
 ];
 
 /**

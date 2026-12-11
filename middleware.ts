@@ -33,6 +33,8 @@ const PUBLIC_PATHS_EXACT = new Set([
   "/api/cron/renew-tokens",
   // iter-038 (T-003c, LL-005): cron docházky (CRON_SECRET kontroluje handler).
   "/api/cron/attendance",
+  // iter-054 (LL-005): cron Ježíškování (CRON_SECRET kontroluje handler).
+  "/api/cron/gifts",
   "/api/report",
 ]);
 
@@ -64,6 +66,16 @@ export async function middleware(request: NextRequest) {
   // cestě je jediná autorita, bez session. Stránka i API se necachují a
   // neposílají Referer (token je v URL).
   if (pathname.startsWith("/d/") || pathname === "/api/d" || pathname.startsWith("/api/d/")) {
+    const response = NextResponse.next();
+    response.headers.set("Cache-Control", "no-store");
+    response.headers.set("Referrer-Policy", "no-referrer");
+    return response;
+  }
+
+  // iter-054 (arch 8, LL-005): osobní odkaz Ježíškování `/j/[token]`. Token
+  // v cestě je jediná autorita, bez session. Server action na téže cestě jde
+  // POSTem a tenhle prefix ji pokrývá. Necachuje se a neposílá Referer.
+  if (pathname.startsWith("/j/")) {
     const response = NextResponse.next();
     response.headers.set("Cache-Control", "no-store");
     response.headers.set("Referrer-Policy", "no-referrer");

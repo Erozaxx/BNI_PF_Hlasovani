@@ -96,6 +96,11 @@ export const PERMISSIONS = [
   // moderátor, takže ho má i Člen výboru (spread do výchozí sady funkce),
   // Prezident a Viceprezident značkou a admin vždy.
   "members.reorder",
+  // iter-054 (gate T-004): správa Ježíškování (losování, přehled, zrušení).
+  // Delegovatelné, NENÍ v sadě role moderátor ani ve výchozí sadě funkce:
+  // admin ho má vždy, Prezident a Viceprezident značkou `admin-delegable`.
+  // Účast v losování žádné právo nepotřebuje.
+  "gifts.manage",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];

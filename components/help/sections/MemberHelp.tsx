@@ -366,6 +366,33 @@ export function MemberHelp({ settings = DEFAULT_CHAPTER_SETTINGS }: MemberHelpPr
       />
 
       <HelpSection
+        title="Ježíškování"
+        intro="Ježíškování je tajné losování, kdo komu koupí vánoční dárek. Každý účastník dostane mail s osobním odkazem na balíček."
+        steps={[
+          "Klikněte v mailu na Rozbalit balíček a rozbalte ho. Uvidíte, komu dárek kupujete.",
+          "Až budete mít nakoupeno, přepněte na stránce šoupátko. Každé ráno do dne předání vám chodí připomínka, dokud ho nepřepnete.",
+        ]}
+        faq={[
+          {
+            q: "Je odkaz jen můj?",
+            a: "Ano, nikomu ho nepřeposílejte. Kdo ho má, vidí váš balíček. Balíček se rozbalí až kliknutím, samotné otevření odkazu nic nerozbalí.",
+          },
+          {
+            q: "Kdo ví, komu kupuju?",
+            a: "Obdarovaného vidíte vy a nikdo jiný se v aplikaci k párům nedostane, ani vedení. Páry jsou v databázi uložené čitelně, jejich tajnost drží aplikace.",
+          },
+          {
+            q: "Mail nepřišel.",
+            a: "Mrkněte do spamu. Balíček najdete i po přihlášení na kartě Ježíšek ti nechal balíček na dashboardu.",
+          },
+          {
+            q: "Kdo spouští a ruší losování?",
+            a: "Správa losování je jen po přihlášení heslem. Z přihlášení odkazem z mailu se nezobrazí.",
+          },
+        ]}
+      />
+
+      <HelpSection
         title="Docházka"
         steps={[
           "V menu Docházka klepněte na den.",

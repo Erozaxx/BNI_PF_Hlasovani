@@ -54,7 +54,7 @@ const PAGE = "app/(app)/admin/members/page.tsx";
 
 // ── 1. Katalog ───────────────────────────────────────────────
 t("1. katalog: právo je v PERMISSIONS (34), delegovatelné, v sadě moderátora a výchozí sadě funkce, ne u Správce docházky", () => {
-  assert.equal(PERMISSIONS.length, 34);
+  assert.equal(PERMISSIONS.length, 35); // iter-054: +gifts.manage
   assert.ok(PERMISSIONS.includes(P));
   assert.ok(DELEGABLE_PERMISSIONS.includes(P));
   assert.ok(!NON_DELEGABLE.includes(P));
