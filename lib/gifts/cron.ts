@@ -18,6 +18,7 @@ import {
   getActiveDraw,
   listCronTargets,
   markGiftMailSent,
+  releaseGiftMailClaim,
   revealReceiver,
   type CronTarget,
 } from "@/lib/db/queries/gifts";
@@ -73,7 +74,6 @@ export async function runGiftCron(now: Date, deps: GiftCronDeps): Promise<GiftCr
   }));
   const toSend = plans.filter((p): p is { target: CronTarget; plan: { action: "send"; kind: GiftMailKind } } => p.plan.action === "send");
   if (toSend.length === 0) return result;
-  result.worked = true;
   result.skipped = plans.filter((p) => p.plan.action === "skip").length;
 
   const runId = randomUUID();
@@ -87,7 +87,12 @@ export async function runGiftCron(now: Date, deps: GiftCronDeps): Promise<GiftCr
     }
   };
 
-  await emit(() => ({ kind: "cron.started", severity: "info", meetingDate: today, message: "Cron Ježíškování spuštěn." }));
+  // N-1: ops události vznikají až s prvním úspěšným claimem, běh bez práce nic nezapisuje.
+  const ensureStarted = async (): Promise<void> => {
+    if (result.worked) return;
+    result.worked = true;
+    await emit(() => ({ kind: "cron.started", severity: "info", meetingDate: today, message: "Cron Ježíškování spuštěn." }));
+  };
 
   for (const { target: t, plan } of toSend) {
     try {
@@ -105,6 +110,7 @@ export async function runGiftCron(now: Date, deps: GiftCronDeps): Promise<GiftCr
         result.skipped++;
         continue;
       }
+      await ensureStarted();
       const mail = buildGiftMail({
         kind: plan.kind,
         priceText: draw.priceText,
@@ -128,6 +134,11 @@ export async function runGiftCron(now: Date, deps: GiftCronDeps): Promise<GiftCr
         }
       } else {
         result.failed++;
+        try {
+          await releaseGiftMailClaim(t.participantId, today);
+        } catch (err) {
+          console.error(`[gift-cron] release claim failed: ${errClass(err)}`);
+        }
         await emit(() => ({
           kind: "gift.mail-failed",
           severity: "error",
@@ -145,6 +156,7 @@ export async function runGiftCron(now: Date, deps: GiftCronDeps): Promise<GiftCr
     await sleep(pauseMs);
   }
 
+  if (!result.worked) return result;
   await emit(() => ({
     kind: "gift.cron-summary",
     severity: result.failed > 0 ? "warn" : "info",

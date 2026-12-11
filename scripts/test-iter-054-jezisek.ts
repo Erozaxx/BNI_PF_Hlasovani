@@ -318,13 +318,14 @@ t("8. tajnost: receiver_enc nikde, revealReceiver jen v povolených souborech, r
   const camel = only(/\breceiverId\b/).sort();
   assert.deepEqual(camel, ["lib/db/queries/gifts.ts", "lib/db/schema.ts", "lib/gifts/draw.ts", "lib/gifts/ideas.ts", "lib/gifts/reveal.ts", "lib/gifts/start.ts"]);
 
-  // V queries/gifts.ts se receiver_id smí objevit jen v zápisu (insertParticipantsSql) a ve čtení revealReceiverSql.
+  // V queries/gifts.ts se receiver_id smí objevit jen v zápisu (insertParticipantsSql), vynulování po uzavření (clearReceiversSql) a ve čtení revealReceiverSql.
   const q = strip(read("lib/db/queries/gifts.ts"));
   const without = q
     .replace(/export function insertParticipantsSql[\s\S]*?\n}\n/, "")
+    .replace(/export function clearReceiversSql[\s\S]*?\n}\n/, "")
     .replace(/export function revealReceiverSql[\s\S]*?\n}\n/, "")
     .replace(/export async function revealReceiver\([\s\S]*?\n}\n/, "");
-  assert.ok(!/receiver_id/.test(without), "receiver_id mimo zápis a revealReceiverSql");
+  assert.ok(!/receiver_id/.test(without), "receiver_id mimo zápis, vynulování po uzavření a revealReceiverSql");
   const overview = /export async function getAdminOverview[\s\S]*?\n}\n/.exec(q);
   assert.ok(overview && !/receiver/i.test(overview[0]), "přehled admina nečte obdarovaného");
   const cronTargets = /export async function listCronTargets[\s\S]*?\n}\n/.exec(q);

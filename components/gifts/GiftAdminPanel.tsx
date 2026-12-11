@@ -15,7 +15,6 @@ import { GIFT_TEXTS } from "@/lib/gifts/texts";
  */
 
 export interface AdminPanelRow {
-  participantId: string;
   name: string;
   active: boolean;
   unwrapped: boolean;
@@ -251,8 +250,8 @@ function ActiveBlock({
             </tr>
           </thead>
           <tbody>
-            {state.rows.map((r) => (
-              <tr key={r.participantId} className="border-t border-border">
+            {state.rows.map((r, i) => (
+              <tr key={`${i}-${r.name}`} className="border-t border-border">
                 <td className="py-2 pr-4 text-text-main">
                   {r.name}
                   {!r.active && <span className="ml-2 text-xs text-warning">{GIFT_TEXTS.adminInactiveBadge}</span>}

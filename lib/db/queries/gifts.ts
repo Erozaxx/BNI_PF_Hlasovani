@@ -9,7 +9,8 @@
  *
  * TAJNOST PÁRŮ: sloupec `receiver_id` čte JEDINÁ funkce `revealReceiver`.
  * Přehled admina, cron ani žádný jiný dotaz ho nečtou (statický test). Zápis
- * `receiver_id` dělá jen `insertParticipantsSql` při losování.
+ * `receiver_id` dělá jen `insertParticipantsSql` při losování; jediná další
+ * změna je vynulování po uzavření (`clearReceiversSql`).
  */
 import { sql, type SQL } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/neon-http";
@@ -139,12 +140,24 @@ export async function deleteDraw(drawId: string): Promise<boolean> {
   return result.rows.length > 0;
 }
 
+/** Po uzavření losování páry nikdo nečte, proto se z DB mažou (jediná výjimka kromě insertu). */
+export function clearReceiversSql(drawId: string): SQL {
+  return sql`UPDATE gift_participant SET receiver_id = NULL WHERE draw_id = ${drawId}::uuid`;
+}
+
 export async function closeDraw(drawId: string): Promise<boolean> {
   const result = await getDb().execute<{ id: string }>(sql`
     UPDATE gift_draw SET status = 'closed', closed_at = now()
     WHERE id = ${drawId}::uuid AND status = 'active' RETURNING id
   `);
-  return result.rows.length > 0;
+  if (result.rows.length === 0) return false;
+  try {
+    await getDb().execute(clearReceiversSql(drawId));
+  } catch (err) {
+    // Uzavření už proběhlo, vynulování párů se dá zopakovat; chyba nesmí shodit akci.
+    console.error(`[closeDraw] clear receivers failed: ${err instanceof Error ? err.name : typeof err}`);
+  }
+  return true;
 }
 
 // ── Čtení losování ───────────────────────────────────────────
@@ -312,7 +325,6 @@ export async function revealReceiver(participantId: string): Promise<RevealResul
 // ── Přehled admina (bez obdarovaných) ────────────────────────
 
 export interface AdminRow {
-  participantId: string;
   name: string;
   active: boolean;
   unwrapped: boolean;
@@ -331,10 +343,27 @@ export interface AdminOverview {
   startUnsentStale: number;
 }
 
+/** Společná podmínka: co smí „Poslat znovu“ i co panel ohlásí jako neodeslané. */
+function unsentStartWhere(drawId: string, today: string): SQL {
+  return sql`p.draw_id = ${drawId}::uuid AND gm.kind = 'start' AND gm.sent_at IS NULL
+    AND gm.mail_day = ${today}::date AND ${memberActiveSql("m")} AND btrim(coalesce(m.email, '')) <> ''`;
+}
+
+/** Počet neodeslaných úvodních mailů (celkem a těch, které smí převzít claim). */
+export function adminUnsentStartSql(drawId: string, today: string): SQL {
+  return sql`
+    SELECT count(*)::int AS total,
+           count(*) FILTER (WHERE gm.claimed_at < now() - make_interval(mins => ${CLAIM_STALE_MINUTES}::int))::int AS stale
+    FROM gift_mail gm
+    JOIN gift_participant p ON p.id = gm.participant_id
+    JOIN member m ON m.id = p.giver_id
+    WHERE ${unsentStartWhere(drawId, today)}
+  `;
+}
+
 export async function getAdminOverview(drawId: string, today: string): Promise<AdminOverview> {
   const db = getDb();
   const list = await db.execute<{
-    id: string;
     name: string;
     active: boolean;
     unwrapped: boolean;
@@ -342,7 +371,7 @@ export async function getAdminOverview(drawId: string, today: string): Promise<A
     mail_sent: boolean | null;
     mail_exists: boolean;
   }>(sql`
-    SELECT p.id, m.name, ${memberActiveSql("m")} AS active,
+    SELECT m.name, ${memberActiveSql("m")} AS active,
            (p.unwrapped_at IS NOT NULL) AS unwrapped, (p.bought_at IS NOT NULL) AS bought,
            (gm.sent_at IS NOT NULL) AS mail_sent, (gm.participant_id IS NOT NULL) AS mail_exists
     FROM gift_participant p
@@ -351,15 +380,8 @@ export async function getAdminOverview(drawId: string, today: string): Promise<A
     WHERE p.draw_id = ${drawId}::uuid
     ORDER BY m.display_order NULLS LAST, m.name, m.id
   `);
-  const unsent = await db.execute<{ total: number; stale: number }>(sql`
-    SELECT count(*)::int AS total,
-           count(*) FILTER (WHERE gm.claimed_at < now() - make_interval(mins => ${CLAIM_STALE_MINUTES}::int))::int AS stale
-    FROM gift_mail gm
-    JOIN gift_participant p ON p.id = gm.participant_id
-    WHERE p.draw_id = ${drawId}::uuid AND gm.kind = 'start' AND gm.sent_at IS NULL
-  `);
+  const unsent = await db.execute<{ total: number; stale: number }>(adminUnsentStartSql(drawId, today));
   const rows: AdminRow[] = list.rows.map((r) => ({
-    participantId: r.id,
     name: r.name,
     active: Boolean(r.active),
     unwrapped: Boolean(r.unwrapped),
@@ -384,16 +406,22 @@ export interface StartMailTarget {
   mailDay: string;
 }
 
-/** Úvodní maily bez `sent_at` (pro prvotní rozeslání i „Poslat znovu“). */
-export async function listUnsentStartMails(drawId: string): Promise<StartMailTarget[]> {
-  const result = await getDb().execute<{ id: string; giver_id: string; email: string | null; mail_day: string }>(sql`
+/** Dnešní úvodní maily bez `sent_at` pro aktivní dárce s e-mailem (prvotní rozeslání i „Poslat znovu“). */
+export function listUnsentStartMailsSql(drawId: string, today: string): SQL {
+  return sql`
     SELECT p.id, p.giver_id, m.email, to_char(gm.mail_day, 'YYYY-MM-DD') AS mail_day
     FROM gift_mail gm
     JOIN gift_participant p ON p.id = gm.participant_id
     JOIN member m ON m.id = p.giver_id
-    WHERE p.draw_id = ${drawId}::uuid AND gm.kind = 'start' AND gm.sent_at IS NULL AND ${memberActiveSql("m")}
+    WHERE ${unsentStartWhere(drawId, today)}
     ORDER BY m.display_order NULLS LAST, m.name, m.id
-  `);
+  `;
+}
+
+export async function listUnsentStartMails(drawId: string, today: string): Promise<StartMailTarget[]> {
+  const result = await getDb().execute<{ id: string; giver_id: string; email: string | null; mail_day: string }>(
+    listUnsentStartMailsSql(drawId, today)
+  );
   return result.rows.map((r) => ({ participantId: r.id, giverId: r.giver_id, email: r.email, mailDay: r.mail_day }));
 }
 
@@ -431,6 +459,18 @@ export async function claimGiftMail(input: {
     claimGiftMailSql({ ...input, onlyStart: input.onlyStart ?? false })
   );
   return result.rows.length > 0;
+}
+
+/** Selhané odeslání vrátí claim, aby ho záloha cronu nebo „Poslat znovu“ mohly převzít hned. */
+export function releaseGiftMailClaimSql(participantId: string, day: string): SQL {
+  return sql`
+    UPDATE gift_mail SET claimed_at = 'epoch'::timestamptz
+    WHERE participant_id = ${participantId}::uuid AND mail_day = ${day}::date AND sent_at IS NULL
+  `;
+}
+
+export async function releaseGiftMailClaim(participantId: string, day: string): Promise<void> {
+  await getDb().execute(releaseGiftMailClaimSql(participantId, day));
 }
 
 export async function markGiftMailSent(participantId: string, day: string, resendId: string | null): Promise<void> {

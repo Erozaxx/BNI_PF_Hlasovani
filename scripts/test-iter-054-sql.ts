@@ -17,12 +17,16 @@ import { GIFT_DDL_STEPS, doBlock } from "../lib/gifts/ddl";
 import {
   activateDrawSql,
   activeDrawSql,
+  adminUnsentStartSql,
   claimGiftMailSql,
+  clearReceiversSql,
   eligibleMembersSql,
   insertDrawSql,
   insertParticipantsSql,
   insertStartMailsSql,
+  listUnsentStartMailsSql,
   oborIdeasSql,
+  releaseGiftMailClaimSql,
   revealReceiverSql,
   shopTipCandidatesSql,
 } from "../lib/db/queries/gifts";
@@ -260,6 +264,54 @@ async function main() {
   assert.equal(cands.find((r) => r.name === "ProdejceA")?.shop_hint, "Nakup v prodejně.");
   assert.equal((await run(shopTipCandidatesSql(shopA, shopB))).filter((r) => r.name === "Dárce").length, 1, "dárce z jiné dvojice smí být tip");
   ok("shopTipCandidatesSql: obor po trim, jen sells_gifts, jen aktivní, bez dárce a obdarovaného");
+
+  // ── 13. M-1: panel a „Poslat znovu“ počítají totéž ───────
+  await db.exec(`UPDATE gift_draw SET status = 'closed' WHERE status <> 'closed'`);
+  const [d4] = await run(insertDrawSql({ priceText: "q", exchangeDate: "2026-12-30", count: 4, actorId: gBack }));
+  const d4id = String(d4.id);
+  const m1 = await mk("M1", { order: 31 });
+  const m2 = await mk("M2", { order: 32 });
+  const m3 = await mk("M3", { order: 33 });
+  const m4 = await mk("M4", { order: 34 });
+  const gp = [
+    { id: randomUUID(), g: m1, r: m2 },
+    { id: randomUUID(), g: m2, r: m3 },
+    { id: randomUUID(), g: m3, r: m4 },
+    { id: randomUUID(), g: m4, r: m1 },
+  ];
+  await run(insertParticipantsSql(d4id, gp.map((x, i) => ({ id: x.id, giverId: x.g, receiverId: x.r, tokenHash: `h${i}` }))));
+  await run(insertStartMailsSql(gp.map((x) => x.id), "2026-12-11"));
+  const both = async () => ({
+    total: Number((await run(adminUnsentStartSql(d4id, "2026-12-11")))[0].total),
+    list: (await run(listUnsentStartMailsSql(d4id, "2026-12-11"))).length,
+  });
+  assert.deepEqual(await both(), { total: 4, list: 4 });
+  await db.exec(`UPDATE member SET deactivated_at = now(), inactive_until = NULL WHERE id = '${m1}'`);
+  await db.exec(`UPDATE member SET email = '' WHERE id = '${m2}'`);
+  assert.deepEqual(await both(), { total: 2, list: 2 }, "neaktivní dárce a prázdný e-mail se nepočítají");
+  await db.exec(`UPDATE gift_mail SET mail_day = '2026-12-10' WHERE participant_id = '${gp.find((x) => x.g === m3)!.id}'`);
+  assert.deepEqual(await both(), { total: 1, list: 1 }, "řádek z jiného dne se nepočítá");
+  await db.exec(`UPDATE gift_mail SET kind = 'look' WHERE participant_id = '${gp.find((x) => x.g === m4)!.id}'`);
+  assert.deepEqual(await both(), { total: 0, list: 0 }, "řádek, který už není start, se nepočítá");
+  ok("M-1: adminUnsentStartSql a listUnsentStartMailsSql sdílejí podmínky (aktivní, e-mail, dnešní start)");
+
+  // ── 14. M-4: vrácení claimu po selhání odeslání ──────────
+  const pm = gp.find((x) => x.g === m4)!.id;
+  await db.exec(`UPDATE gift_mail SET kind = 'look', claimed_at = now(), sent_at = NULL WHERE participant_id = '${pm}'`);
+  assert.equal((await run(claimGiftMailSql({ participantId: pm, day: "2026-12-11", kind: "look", onlyStart: false }))).length, 0, "čerstvý claim blokuje");
+  await run(releaseGiftMailClaimSql(pm, "2026-12-11"));
+  assert.equal((await run(claimGiftMailSql({ participantId: pm, day: "2026-12-11", kind: "look", onlyStart: false }))).length, 1, "po vrácení smí záloha hned převzít");
+  await db.exec(`UPDATE gift_mail SET sent_at = now(), claimed_at = now() WHERE participant_id = '${pm}'`);
+  await run(releaseGiftMailClaimSql(pm, "2026-12-11"));
+  assert.equal(await count("gift_mail", `participant_id = '${pm}' AND claimed_at > now() - interval '1 minute'`), 1, "odeslaný řádek se nevrací");
+  ok("M-4: releaseGiftMailClaimSql uvolní jen neodeslaný řádek, claim jde převzít hned");
+
+  // ── 15. M-3: vynulování párů po uzavření ─────────────────
+  assert.equal(await count("gift_participant", `draw_id = '${d4id}' AND receiver_id IS NOT NULL`), 4);
+  await run(clearReceiversSql(d4id));
+  assert.equal(await count("gift_participant", `draw_id = '${d4id}' AND receiver_id IS NULL`), 4);
+  assert.equal(await count("gift_participant", `draw_id = '${d4id}'`), 4, "účastníci i odkazy zůstávají");
+  ok("M-3: clearReceiversSql vynuluje receiver_id, účastníci zůstanou");
 
   await db.close();
   console.log(`\n${n} testů prošlo`);

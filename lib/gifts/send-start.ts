@@ -9,7 +9,8 @@
  */
 import { buildGiftMail } from "@/lib/gifts/mail";
 import { buildGiftLinkUrl, giftToken } from "@/lib/gifts/crypto";
-import { claimGiftMail, listUnsentStartMails, markGiftMailSent, type GiftDrawRow } from "@/lib/db/queries/gifts";
+import { claimGiftMail, listUnsentStartMails, markGiftMailSent, releaseGiftMailClaim, type GiftDrawRow } from "@/lib/db/queries/gifts";
+import { pragueToday } from "@/lib/members/activity";
 import { sendGiftEmail, type GiftMailResult } from "@/lib/email/gifts";
 
 export interface SendStartResult {
@@ -25,16 +26,24 @@ function errClass(err: unknown): string {
   return err instanceof Error ? err.name : typeof err;
 }
 
+async function releaseClaim(participantId: string, day: string): Promise<void> {
+  try {
+    await releaseGiftMailClaim(participantId, day);
+  } catch (err) {
+    console.error(`[sendStartMails] release claim failed: ${errClass(err)}`);
+  }
+}
+
 export async function sendStartMails(
   draw: GiftDrawRow,
   mode: "initial" | "resend",
-  deps: { appUrl: string; send?: typeof sendGiftEmail; pauseMs?: number }
+  deps: { appUrl: string; send?: typeof sendGiftEmail; pauseMs?: number; now?: Date }
 ): Promise<SendStartResult> {
   const send = deps.send ?? sendGiftEmail;
   const pauseMs = deps.pauseMs ?? 250;
   const result: SendStartResult = { sent: 0, failed: 0 };
 
-  const targets = await listUnsentStartMails(draw.id);
+  const targets = await listUnsentStartMails(draw.id, pragueToday(deps.now ?? new Date()));
   for (const t of targets) {
     if (mode === "resend") {
       const claimed = await claimGiftMail({
@@ -71,6 +80,7 @@ export async function sendStartMails(
       }
     } else {
       result.failed++;
+      await releaseClaim(t.participantId, t.mailDay);
     }
     await sleep(pauseMs);
   }
