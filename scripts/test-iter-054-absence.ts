@@ -8,6 +8,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { AbsencePlanError, planAbsenceRewire, type AbsenceRow } from "../lib/gifts/absence";
+import { countInvalidNotifyIds, validateNotifyEnv, verifyTokenHashes } from "../lib/gifts/absence-notify";
+import { giftToken, hashGiftToken } from "../lib/gifts/crypto";
 import { buildGiftSwapMail } from "../lib/gifts/mail";
 
 const DASH = String.fromCharCode(0x2014);
@@ -109,6 +111,47 @@ t("9. statické: GiftMailKind a CHECK v DB beze změny, skript nepoužívá tran
   assert.ok(!/transaction|BEGIN|COMMIT/i.test(code));
   assert.ok(!/receiver_name|receiverName|m\.name/.test(code), "skript nesmí číst jména obdarovaných");
   assert.ok(/receiver_id = \$\{p\.absentMemberId\}/.test(code), "UPDATE má WHERE guard na původní receiver_id");
+});
+
+const KEY = "ab".repeat(32);
+const OTHER_KEY = "cd".repeat(32);
+const GOOD_ENV = { RESEND_API_KEY: "re_x", RESEND_FROM_EMAIL: "a@b.cz", NEXT_PUBLIC_APP_URL: "https://app.example.cz" };
+
+t("10. env pro notify: vyžaduje klíč, odesílatele a https URL mimo localhost", () => {
+  assert.deepEqual(validateNotifyEnv(GOOD_ENV), []);
+  assert.equal(validateNotifyEnv({ ...GOOD_ENV, RESEND_API_KEY: undefined }).length, 1);
+  assert.equal(validateNotifyEnv({ ...GOOD_ENV, RESEND_FROM_EMAIL: " " }).length, 1);
+  assert.equal(validateNotifyEnv({ ...GOOD_ENV, NEXT_PUBLIC_APP_URL: undefined }).length, 1);
+  assert.equal(validateNotifyEnv({ ...GOOD_ENV, NEXT_PUBLIC_APP_URL: "http://app.example.cz" }).length, 1);
+  assert.equal(validateNotifyEnv({ ...GOOD_ENV, NEXT_PUBLIC_APP_URL: "https://localhost:3000" }).length, 1);
+  assert.equal(validateNotifyEnv({}).length, 3);
+});
+
+t("11. kontrola tokenů: shoda i neshoda (jiný klíč)", () => {
+  const ids = ["p1", "p2", "p3"];
+  const good = ids.map((id) => ({ id, tokenHash: hashGiftToken(giftToken(id, KEY)) }));
+  assert.deepEqual(verifyTokenHashes(good, (id) => giftToken(id, KEY)), { matched: 3, mismatched: 0 });
+  assert.deepEqual(verifyTokenHashes(good, (id) => giftToken(id, OTHER_KEY)), { matched: 0, mismatched: 3 });
+  const mixed = [good[0], { id: "p2", tokenHash: "x" }];
+  assert.deepEqual(verifyTokenHashes(mixed, (id) => giftToken(id, KEY)), { matched: 1, mismatched: 1 });
+});
+
+t("12. samostatné notify: jen ID v losování s unwrapped_at IS NULL", () => {
+  const found = [{ id: "a", notUnwrapped: true }, { id: "b", notUnwrapped: false }];
+  assert.equal(countInvalidNotifyIds(["a"], found), 0);
+  assert.equal(countInvalidNotifyIds(["a", "b"], found), 1);
+  assert.equal(countInvalidNotifyIds(["a", "zzz"], found), 1);
+});
+
+t("13. statické: skript čte token_hash, preflight env před zápisem, count i ve větvi „Nic k přepojení“", () => {
+  const script = readFileSync(join(__dirname, "..", "scripts/gifts-remove-absent.ts"), "utf8");
+  const code = script.replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.ok(code.includes("gp.token_hash"));
+  assert.ok(code.indexOf("validateNotifyEnv") < code.indexOf("UPDATE gift_participant"), "env se ověřuje před zápisem");
+  assert.ok(code.indexOf("checkTokens(targets)") < code.indexOf("UPDATE gift_participant"), "tokeny se ověřují před zápisem");
+  const nothing = code.slice(code.indexOf('"Nic k přepojení."'), code.indexOf("Dokončení přerušeného běhu"));
+  assert.ok(/UPDATE gift_draw SET participant_count = \$\{rows\.length\}/.test(nothing));
+  assert.ok(!code.includes("jen těm participantům, kteří už přepojení mají"));
 });
 
 console.log(`\n${n} testů prošlo`);
