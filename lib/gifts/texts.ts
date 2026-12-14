@@ -100,6 +100,20 @@ export const GIFT_MAIL = {
   buttonIdeas: "Nápady a tip, kde nakoupit",
   buttonOpen: "Otevřít balíček",
   signature: "Ježíšek",
+  subjectSwap: "Ježíšek ti vyměnil balíček",
+  swapIntro: (count: number) => {
+    const words: Record<number, [string, string]> = {
+      2: ["dva členové", "dva balíčky"],
+      3: ["tři členové", "tři balíčky"],
+      4: ["čtyři členové", "čtyři balíčky"],
+    };
+    if (count === 1) {
+      return "jeden člen ve čtvrtek na interní nebude, a tak Ježíšek přehodil jeden balíček. Ten tvůj je v něm a je tam jiné jméno. Rozbal si ho znovu:";
+    }
+    const [who, what] = words[count] ?? ["několik členů", "několik balíčků"];
+    return `${who} ve čtvrtek na interní nebudou, a tak Ježíšek přeházel ${what}. Ten tvůj je mezi nimi a je v něm jiné jméno. Rozbal si ho znovu:`;
+  },
+  swapNote: "Dárek pro původní jméno z balíčku už nekupuj.",
 } as const;
 
 /** Mail „buy“ odkazuje na nápady a tip (commit 2, vlna 2, arch 12). Bez nich by odkaz říkal „Tvůj balíček“. */
