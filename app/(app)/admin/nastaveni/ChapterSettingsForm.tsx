@@ -59,6 +59,8 @@ export function ChapterSettingsForm({ initial }: { initial: ChapterSettings }) {
       if (!result.success) {
         setError(result.error);
         showToast("error", result.error);
+        // iter-054: odmítnuté vypnutí Ježíškování, přepínač musí ukazovat platný stav. Ostatní rozdělané změny zůstávají.
+        if (result.error === T.giftOpen) setDraft((d) => ({ ...d, giftsEnabled: true }));
         return;
       }
       const next = result.data?.settings ?? draft;

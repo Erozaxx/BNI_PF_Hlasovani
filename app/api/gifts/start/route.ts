@@ -45,8 +45,13 @@ export async function POST(req: NextRequest) {
   const authz = await requirePermissionForRoute("gifts.manage", { splitStatus: true });
   if ("response" in authz) return authz.response;
   const { session } = authz;
-  const off = await requireFeature("gifts");
-  if (off) return err(409, off.error);
+  try {
+    const off = await requireFeature("gifts");
+    if (off) return err(409, off.error);
+  } catch (e) {
+    console.error(`[gifts/start] failed: ${e instanceof Error ? e.name : typeof e}`);
+    return err(500, GIFT_TEXTS.adminStartFailed);
+  }
 
   let raw: unknown;
   try {

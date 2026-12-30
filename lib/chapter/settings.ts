@@ -4,8 +4,9 @@
  *
  * Nastavení má jediný řádek v tabulce `chapter_settings`. Výchozí hodnoty jsou
  * dnešní chování aplikace: pravidelná schůzka ve čtvrtek v 7:30, Master mind,
- * Burza a Semafor zapnuté. Sezónní Ježíškování (iter-054) je výchozí vypnuté. Funkce, které dnes berou konstantu, dostanou
- * parametr s výchozí hodnotou odtud, takže volání bez nastavení fungují dál.
+ * Burza a Semafor zapnuté. Sezónní Ježíškování (iter-054) je výchozí vypnuté.
+ * Funkce, které dnes berou konstantu, dostanou parametr s výchozí hodnotou
+ * odtud, takže volání bez nastavení fungují dál.
  */
 
 /** Volitelné části aplikace, které jde vypnout. */
