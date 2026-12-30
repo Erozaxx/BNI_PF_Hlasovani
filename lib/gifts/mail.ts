@@ -75,3 +75,26 @@ export function buildGiftMail(input: GiftMailInput): BuiltMail {
   });
   return { subject: giftSubject(input.kind), text, html };
 }
+
+export interface GiftSwapMailInput {
+  priceText: string;
+  /** „YYYY-MM-DD“. */
+  exchangeDate: string;
+  /** Osobní odkaz `/j/[token]`. */
+  url: string;
+  /** Kolik členů vypadlo z losování (z délky plánu přepojení). */
+  removedCount: number;
+}
+
+/** Mail „Ježíšek ti vyměnil balíček“ (iter-054 T-009). Bez jména, mimo `GiftMailKind` i tabulku `gift_mail`. */
+export function buildGiftSwapMail(input: GiftSwapMailInput): BuiltMail {
+  const before = [GIFT_MAIL.greeting, GIFT_MAIL.swapIntro(input.removedCount)];
+  const after = [
+    GIFT_MAIL.swapNote,
+    `Cena: ${input.priceText}. Předání: ${formatExchangeDay(input.exchangeDate)}`,
+    GIFT_MAIL.signature,
+  ];
+  const text = [...before, "", `${GIFT_MAIL.button}: ${input.url}`, "", ...after].join("\n");
+  const html = mailShell({ blocks: before.map(p), buttonLabel: GIFT_MAIL.button, url: input.url, footer: after });
+  return { subject: GIFT_MAIL.subjectSwap, text, html };
+}
