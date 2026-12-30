@@ -3,20 +3,22 @@
  * drizzle-orm, @/lib/db/*, next/* ani react. Bezpečný pro scripts/test-iter-042-nastaveni.ts.
  *
  * Nastavení má jediný řádek v tabulce `chapter_settings`. Výchozí hodnoty jsou
- * dnešní chování aplikace: pravidelná schůzka ve čtvrtek v 7:30, všechny tři
- * volitelné části zapnuté. Funkce, které dnes berou konstantu, dostanou
+ * dnešní chování aplikace: pravidelná schůzka ve čtvrtek v 7:30, Master mind,
+ * Burza a Semafor zapnuté. Sezónní Ježíškování (iter-054) je výchozí vypnuté. Funkce, které dnes berou konstantu, dostanou
  * parametr s výchozí hodnotou odtud, takže volání bez nastavení fungují dál.
  */
 
 /** Volitelné části aplikace, které jde vypnout. */
-export type FeatureKey = "mastermind" | "burza" | "semafor";
+export type FeatureKey = "mastermind" | "burza" | "semafor" | "gifts";
 
-export const FEATURE_KEYS: readonly FeatureKey[] = ["mastermind", "burza", "semafor"];
+export const FEATURE_KEYS: readonly FeatureKey[] = ["mastermind", "burza", "semafor", "gifts"];
 
 export interface ChapterSettings {
   mastermindEnabled: boolean;
   burzaEnabled: boolean;
   semaforEnabled: boolean;
+  /** iter-054: Ježíškování. */
+  giftsEnabled: boolean;
   /** Den pravidelné schůzky ve stejném číslování jako `getUTCDay`: 0 = neděle, 4 = čtvrtek. */
   meetingWeekday: number;
   /** Začátek schůzky `HH:MM`, jen hodnoty z `MEETING_TIME_OPTIONS`. */
@@ -27,6 +29,7 @@ export const DEFAULT_CHAPTER_SETTINGS: ChapterSettings = {
   mastermindEnabled: true,
   burzaEnabled: true,
   semaforEnabled: true,
+  giftsEnabled: false,
   meetingWeekday: 4,
   meetingTime: "07:30",
 };
@@ -127,7 +130,7 @@ export type SettingsValidation =
 export const SETTINGS_INVALID_TEXT = "Nastavení se nepodařilo uložit. Zkus to znovu.";
 
 /**
- * Validace vstupu z formuláře na serveru: tři pravdivostní hodnoty, den 0 až 6
+ * Validace vstupu z formuláře na serveru: čtyři pravdivostní hodnoty, den 0 až 6
  * a čas jen z `MEETING_TIME_OPTIONS`. Cokoli jiného, i chybějící pole, je chyba.
  * Do výsledku se kopírují jen známá pole.
  */
@@ -140,6 +143,7 @@ export function validateSettingsInput(raw: unknown): SettingsValidation {
     typeof r.mastermindEnabled !== "boolean" ||
     typeof r.burzaEnabled !== "boolean" ||
     typeof r.semaforEnabled !== "boolean" ||
+    typeof r.giftsEnabled !== "boolean" ||
     !isWeekdayIndex(r.meetingWeekday) ||
     typeof r.meetingTime !== "string" ||
     !MEETING_TIME_OPTIONS.includes(r.meetingTime)
@@ -152,6 +156,7 @@ export function validateSettingsInput(raw: unknown): SettingsValidation {
       mastermindEnabled: r.mastermindEnabled,
       burzaEnabled: r.burzaEnabled,
       semaforEnabled: r.semaforEnabled,
+      giftsEnabled: r.giftsEnabled,
       meetingWeekday: r.meetingWeekday,
       meetingTime: r.meetingTime,
     },
@@ -162,6 +167,7 @@ export function validateSettingsInput(raw: unknown): SettingsValidation {
 export function isFeatureEnabled(settings: ChapterSettings, key: FeatureKey): boolean {
   if (key === "mastermind") return settings.mastermindEnabled;
   if (key === "burza") return settings.burzaEnabled;
+  if (key === "gifts") return settings.giftsEnabled;
   return settings.semaforEnabled;
 }
 
@@ -170,6 +176,7 @@ export const SETTINGS_COLUMN: Record<keyof ChapterSettings, string> = {
   mastermindEnabled: "mastermind_enabled",
   burzaEnabled: "burza_enabled",
   semaforEnabled: "semafor_enabled",
+  giftsEnabled: "gifts_enabled",
   meetingWeekday: "meeting_weekday",
   meetingTime: "meeting_time",
 };
@@ -186,6 +193,10 @@ export function changedSettingKeys(before: ChapterSettings, after: ChapterSettin
  * Řádek bez platných přepínačů = `null`. Přepínače se čtou nezávisle na dni a čase
  * (security iter-042 L-1): vadný čas nebo den nahradí jen sám sebe výchozí hodnotou,
  * vypnutá část zůstane vypnutá.
+ *
+ * iter-054: `gifts_enabled`, který není boolean (sloupec před migrací chybí a
+ * čtení vrátí NULL), znamená zapnuto, tedy dnešní chování. Řádek kvůli němu
+ * nikdy neplatí za vadný.
  */
 export function settingsFromRow(row: unknown): ChapterSettings | null {
   if (typeof row !== "object" || row === null) return null;
@@ -203,6 +214,7 @@ export function settingsFromRow(row: unknown): ChapterSettings | null {
     mastermindEnabled: r.mastermind_enabled,
     burzaEnabled: r.burza_enabled,
     semaforEnabled: r.semafor_enabled,
+    giftsEnabled: typeof r.gifts_enabled === "boolean" ? r.gifts_enabled : true,
     meetingWeekday: isWeekdayIndex(weekday) ? weekday : DEFAULT_CHAPTER_SETTINGS.meetingWeekday,
     meetingTime: MEETING_TIME_OPTIONS.includes(time) ? time : DEFAULT_CHAPTER_SETTINGS.meetingTime,
   };

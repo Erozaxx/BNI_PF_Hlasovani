@@ -140,7 +140,7 @@ export function AdminHelp({
           title="Nastavení chapteru"
           intro="V menu Admin otevřete Nastavení chapteru. Nastavení vidí a mění admin, Prezident a Viceprezident."
           steps={[
-            "V části Části aplikace zapněte nebo vypněte Master mind, Burzu pomoci a Interní semafor.",
+            "V části Části aplikace zapněte nebo vypněte Master mind, Burzu pomoci, Interní semafor a Ježíškování.",
             "V části Pravidelná schůzka vyberte Den a Začátek.",
             "Klikněte na „Uložit“. Při vypnutí části nebo změně dne se aplikace nejdřív zeptá.",
           ]}
@@ -149,6 +149,10 @@ export function AdminHelp({
             {
               q: "Co se změní, když vypnu Burzu pomoci nebo Master mind?",
               a: "Část zmizí z menu, dashboardu a nápovědy a bonus za ni přestane platit v interním semaforu, takže se části členů může změnit barva. Data zůstanou a po zapnutí se vrátí.",
+            },
+            {
+              q: "Kdy zapnout Ježíškování?",
+              a: "Před Vánoci. Po zapnutí se v menu objeví stránka Ježíškování, kde losování spustíte. Po předání dárků ho tam ukončete a pak Ježíškování v Nastavení chapteru zase vypněte. Dokud losování běží, vypnout nejde. Neukončujte ho před předáním, páry i osobní odkazy tím zaniknou a vrátit to nejde.",
             },
             {
               q: "Co se stane po změně dne?",

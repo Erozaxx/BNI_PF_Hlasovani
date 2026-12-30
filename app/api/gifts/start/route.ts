@@ -5,6 +5,7 @@ import { requirePermissionForRoute } from "@/lib/auth/guards";
 import { NO_PERMISSION_MESSAGE } from "@/lib/auth/permissions";
 import { getAppUrl } from "@/lib/auth/login-link";
 import { isSameOrigin } from "@/lib/auth/same-origin";
+import { requireFeature } from "@/lib/chapter/feature-guard";
 import { getCurrentDraw } from "@/lib/db/queries/gifts";
 import { logGiftGuiEvent } from "@/lib/gifts/ops";
 import { sendStartMails } from "@/lib/gifts/send-start";
@@ -44,6 +45,8 @@ export async function POST(req: NextRequest) {
   const authz = await requirePermissionForRoute("gifts.manage", { splitStatus: true });
   if ("response" in authz) return authz.response;
   const { session } = authz;
+  const off = await requireFeature("gifts");
+  if (off) return err(409, off.error);
 
   let raw: unknown;
   try {

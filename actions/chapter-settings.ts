@@ -50,6 +50,9 @@ export async function saveChapterSettingsAction(input: unknown): Promise<ActionR
     return { success: false, error: CHAPTER_SETTINGS_TEXTS.saveFailed };
   }
 
+  // iter-054: otevřené losování, nezapsalo se nic (ani ostatní změny z formuláře).
+  if (saved.kind === "gift_open") return { success: false, error: CHAPTER_SETTINGS_TEXTS.giftOpen };
+
   if (saved.changed) {
     try {
       const event = settingsChangedEvent(saved.before, saved.after);

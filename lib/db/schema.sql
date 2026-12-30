@@ -293,6 +293,8 @@ CREATE TABLE IF NOT EXISTS chapter_settings (
     CONSTRAINT chapter_settings_time CHECK (meeting_time BETWEEN TIME '07:00' AND TIME '11:00')
 );
 INSERT INTO chapter_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
+-- iter-054: vypinac Jeziskovani - zdroj pravdy je lib/chapter/gifts-ddl.ts
+ALTER TABLE chapter_settings ADD COLUMN IF NOT EXISTS gifts_enabled BOOLEAN NOT NULL DEFAULT FALSE;
 
 -- SEMAFOR (iter-041) - zdroj pravdy pro DDL je scripts/migrate-iter-041-semafor.ts
 CREATE TABLE IF NOT EXISTS semafor_import (

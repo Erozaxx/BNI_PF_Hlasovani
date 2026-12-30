@@ -12,6 +12,9 @@ export const CHAPTER_SETTINGS_TEXTS = {
   title: "Nastavení chapteru",
   featuresHeading: "Části aplikace",
   featuresHint: "Vypnutá část zmizí z menu, dashboardu i nápovědy. Data zůstanou, po zapnutí se vrátí.",
+  giftsHint: "Ježíškování zapni před Vánoci. Po předání dárků ho na jeho stránce ukonči a tady zase vypni.",
+  giftOpen:
+    "Nastavení se neuložilo. Dokud běží losování, Ježíškování vypnout nejde. Po předání dárků klikni na stránce Ježíškování na Ukončit a pak ho tady vypni. Pokud se losování nedokončilo, klikni tam na Zrušit losování.",
   meetingHeading: "Pravidelná schůzka",
   weekdayLabel: "Den",
   timeLabel: "Začátek",
@@ -28,6 +31,7 @@ export const FEATURE_LABELS: Record<FeatureKey, { nominative: string; accusative
   mastermind: { nominative: "Master mind", accusative: "Master mind" },
   burza: { nominative: "Burza pomoci", accusative: "Burzu pomoci" },
   semafor: { nominative: "Interní semafor", accusative: "Interní semafor" },
+  gifts: { nominative: "Ježíškování", accusative: "Ježíškování" },
 };
 
 export const FEATURE_OFF_PAGE_TEXT = "Tahle část je vypnutá. Zapnout ji může vedení v Nastavení chapteru.";
@@ -36,6 +40,9 @@ export const SETTINGS_LINK_LABEL = "Nastavení chapteru";
 
 /** Potvrzení vypnutí části (Z8). Bonus zmiňuje jen při zapnutém semaforu. */
 export function disableConfirmText(key: FeatureKey, semaforStaysOn: boolean): string {
+  if (key === "gifts") {
+    return "Vypnout Ježíškování? Zmizí z menu, dashboardu i nápovědy. Před dalšími Vánoci ho tu zase zapneš.";
+  }
   if (key === "semafor") {
     return "Vypnout Interní semafor? Zmizí z menu i nápovědy, bonusy se přestanou ukazovat. Data zůstanou.";
   }
@@ -55,7 +62,7 @@ export function weekdayChangeConfirmText(weekday: number): string {
 
 /**
  * Potvrzení, která se před uložením ukážou, v pořadí den, Master mind, Burza,
- * semafor. Zapnutí části ani změna začátku potvrzení nemají. Prázdné pole =
+ * semafor, Ježíškování. Zapnutí části ani změna začátku potvrzení nemají. Prázdné pole =
  * ukládá se bez dotazu.
  */
 export function settingsConfirmTexts(before: ChapterSettings, after: ChapterSettings): string[] {
@@ -71,6 +78,9 @@ export function settingsConfirmTexts(before: ChapterSettings, after: ChapterSett
   }
   if (before.semaforEnabled && !after.semaforEnabled) {
     out.push(disableConfirmText("semafor", false));
+  }
+  if (before.giftsEnabled && !after.giftsEnabled) {
+    out.push(disableConfirmText("gifts", after.semaforEnabled));
   }
   return out;
 }

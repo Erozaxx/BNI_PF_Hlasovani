@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
 import { GiftBox } from "@/components/gifts/GiftBox";
+import { featureOff } from "@/lib/chapter/feature-guard";
 import { formatExchangeDay } from "@/lib/gifts/dates";
 import { buildReveal, type GiftReveal } from "@/lib/gifts/reveal";
 import { currentClientIp, verifyGiftToken } from "@/lib/gifts/token";
@@ -26,19 +27,24 @@ export default async function GiftLinkPage({ params }: { params: Promise<{ token
     reveal: GiftReveal | null;
   } | null = null;
   try {
-    const verdict = await verifyGiftToken(token, await currentClientIp());
-    if (verdict.status === "ok") {
-      const reveal = verdict.participant.unwrapped ? await buildReveal(verdict.participant.id, verdict.participant.giverId) : null;
-      loaded = {
-        priceText: verdict.draw.priceText,
-        exchangeDate: verdict.draw.exchangeDate,
-        bought: verdict.participant.bought,
-        reveal,
-      };
-    } else if (verdict.status === "rate_limited") {
-      message = GIFT_TEXTS.rateLimited;
-    } else if (verdict.status === "ended") {
+    // iter-054: vypnutá část. Stejná věta pro platný i neplatný token, token se nehledá.
+    if (await featureOff("gifts")) {
       message = GIFT_TEXTS.ended;
+    } else {
+      const verdict = await verifyGiftToken(token, await currentClientIp());
+      if (verdict.status === "ok") {
+        const reveal = verdict.participant.unwrapped ? await buildReveal(verdict.participant.id, verdict.participant.giverId) : null;
+        loaded = {
+          priceText: verdict.draw.priceText,
+          exchangeDate: verdict.draw.exchangeDate,
+          bought: verdict.participant.bought,
+          reveal,
+        };
+      } else if (verdict.status === "rate_limited") {
+        message = GIFT_TEXTS.rateLimited;
+      } else if (verdict.status === "ended") {
+        message = GIFT_TEXTS.ended;
+      }
     }
   } catch {
     loaded = null;

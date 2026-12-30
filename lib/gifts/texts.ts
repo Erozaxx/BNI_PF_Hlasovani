@@ -63,7 +63,7 @@ export const GIFT_TEXTS = {
   adminCancelConfirm:
     "Zrušením se smažou všechny páry i osobní odkazy. Nové losování vytvoří nové páry a pošle nové maily. Zrušit?",
   adminClose: "Ukončit",
-  adminCloseConfirm: "Ukončit Ježíškování? Osobní odkazy přestanou fungovat.",
+  adminCloseConfirm: "Ukončit Ježíškování? Smažou se všechny páry a osobní odkazy přestanou fungovat. Kdo ještě nerozbalil, už neuvidí, komu kupuje. Vrátit to nejde.",
   adminResend: "Poslat znovu",
   adminResendWait: "Poslat znovu půjde za pár minut",
   adminStartUnsent: (n: number) => `Úvodní mail neodešel: ${n}`,

@@ -25,7 +25,7 @@ export default async function AppLayout({
   // iter-043 `access.password_reset` (moderátor vidí zúžený seznam hesel vedení),
   // iter-046 `members.medical`, iter-051 `members.company` a iter-053
   // `members.reorder` (blok Pořadí členů v zúženém pohledu).
-  // iter-042: vypnuté části (Master mind, Burza, Semafor) zmizí z menu.
+  // iter-042: vypnuté části (Master mind, Burza, Semafor, Ježíškování) zmizí z menu.
   const settings = await getChapterSettings();
   const show = {
     mastermind: settings.mastermindEnabled,
@@ -44,7 +44,8 @@ export default async function AppLayout({
       can(session, "members.reorder"),
     categories: can(session, "categories.manage"),
     // iter-054: Ježíškování v menu jen pro správu, účastníci mají kartu na dashboardu a mail.
-    gifts: can(session, "gifts.manage"),
+    // Vypnutá část (Nastavení chapteru) z menu zmizí.
+    gifts: settings.giftsEnabled && can(session, "gifts.manage"),
     // iter-046 (P1): sekce Účet pro každého přihlášeného, heslo smí mít každý člen.
     settings: true,
     passwordLabel:

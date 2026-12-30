@@ -57,7 +57,7 @@ export default async function DashboardPage() {
       )}
 
       {/* iter-054: Ježíškování, karta jen účastníkovi aktivního losování */}
-      <DashboardGift memberId={session.memberId} />
+      {settings.giftsEnabled && <DashboardGift memberId={session.memberId} />}
 
       {/* Meeting status */}
       {upcomingMeeting ? (

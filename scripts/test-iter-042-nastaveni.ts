@@ -115,17 +115,18 @@ const SETTINGS_BASE: ChapterSettings = { ...DEFAULT_CHAPTER_SETTINGS };
 
 const tests: TestCase[] = [
   {
-    name: "1. výchozí hodnoty = dnešní chování (čtvrtek 7:30, vše zapnuté)",
+    name: "1. výchozí hodnoty (čtvrtek 7:30, vše zapnuté kromě Ježíškování)",
     run: () => {
       assert.deepEqual(DEFAULT_CHAPTER_SETTINGS, {
         mastermindEnabled: true,
         burzaEnabled: true,
         semaforEnabled: true,
+        giftsEnabled: false,
         meetingWeekday: 4,
         meetingTime: "07:30",
       });
-      for (const key of FEATURE_KEYS) assert.equal(isFeatureEnabled(DEFAULT_CHAPTER_SETTINGS, key), true, key);
-      assert.deepEqual([...FEATURE_KEYS], ["mastermind", "burza", "semafor"]);
+      for (const key of FEATURE_KEYS) assert.equal(isFeatureEnabled(DEFAULT_CHAPTER_SETTINGS, key), key !== "gifts", key);
+      assert.deepEqual([...FEATURE_KEYS], ["mastermind", "burza", "semafor", "gifts"]);
     },
   },
   {
@@ -205,7 +206,7 @@ const tests: TestCase[] = [
       for (const wd of [-1, 7, 1.5, NaN, "4", null, undefined]) {
         assert.equal(validateSettingsInput({ ...SETTINGS_BASE, meetingWeekday: wd }).ok, false, `den ${String(wd)}`);
       }
-      for (const field of ["mastermindEnabled", "burzaEnabled", "semaforEnabled"] as const) {
+      for (const field of ["mastermindEnabled", "burzaEnabled", "semaforEnabled", "giftsEnabled"] as const) {
         for (const v of ["true", 1, null, undefined]) {
           assert.equal(validateSettingsInput({ ...SETTINGS_BASE, [field]: v }).ok, false, `${field}=${String(v)}`);
         }
@@ -266,6 +267,7 @@ const tests: TestCase[] = [
         mastermindEnabled: true,
         burzaEnabled: false,
         semaforEnabled: true,
+        giftsEnabled: true,
         meetingWeekday: 2,
         meetingTime: "08:15",
       });
@@ -275,6 +277,7 @@ const tests: TestCase[] = [
         mastermindEnabled: false,
         burzaEnabled: true,
         semaforEnabled: false,
+        giftsEnabled: true,
         meetingWeekday: 2,
         meetingTime: DEFAULT_CHAPTER_SETTINGS.meetingTime,
       });
@@ -282,6 +285,7 @@ const tests: TestCase[] = [
         mastermindEnabled: false,
         burzaEnabled: true,
         semaforEnabled: false,
+        giftsEnabled: true,
         meetingWeekday: DEFAULT_CHAPTER_SETTINGS.meetingWeekday,
         meetingTime: DEFAULT_CHAPTER_SETTINGS.meetingTime,
       });
@@ -494,6 +498,9 @@ const tests: TestCase[] = [
         settingsConfirmTexts(SETTINGS_BASE, { ...SETTINGS_BASE, meetingWeekday: 2, mastermindEnabled: false }).map((t) => t.split("?")[0]),
         ["Změnit den pravidelné schůzky na úterý", "Vypnout Master mind"]
       );
+      assert.deepEqual(settingsConfirmTexts({ ...SETTINGS_BASE, giftsEnabled: true }, SETTINGS_BASE), [
+        "Vypnout Ježíškování? Zmizí z menu, dashboardu i nápovědy. Před dalšími Vánoci ho tu zase zapneš.",
+      ]);
       assert.equal(FEATURE_LABELS.burza.nominative, "Burza pomoci");
       assert.equal(FEATURE_OFF_PAGE_TEXT, "Tahle část je vypnutá. Zapnout ji může vedení v Nastavení chapteru.");
       assert.equal(FEATURE_OFF_ACTION_TEXT, "Tahle část je vypnutá.");
@@ -632,8 +639,13 @@ const tests: TestCase[] = [
           assert.ok(new RegExp(`show\\.${key}\\b|${key}Enabled`).test(src), `${f}: podmínka pro ${key}`);
         }
       }
+      // iter-054: Ježíškování má guardy jinde (test-iter-054-vypinac), tady menu, dashboard, nápověda.
+      assert.ok(read("app/(app)/layout.tsx").includes("settings.giftsEnabled &&"));
+      assert.ok(read("components/layout/MobileNav.tsx").includes("show.gifts"));
+      assert.ok(read("components/help/sections/MemberHelp.tsx").includes("settings.giftsEnabled &&"));
       const dash = read("app/(app)/dashboard/page.tsx");
       assert.ok(dash.includes("settings.mastermindEnabled &&") && dash.includes("settings.burzaEnabled &&"));
+      assert.ok(dash.includes("settings.giftsEnabled &&"));
       // nápověda: stránka bere nastavení, HelpPage ho předává, sekce se podmiňují
       const page = read("app/(app)/help/page.tsx");
       assert.ok(page.includes("getChapterSettings()") && page.includes("settings={settings}"));

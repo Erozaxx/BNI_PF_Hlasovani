@@ -26,6 +26,11 @@ export function defaultExchangeDate(today: string, weekday: number): string {
   return addDaysToDateString(today, 7);
 }
 
+/** Po víc než 90 dnech od předání bere stránka `/jezisek` ukončené losování jako loňské. */
+export function isPastSeason(exchangeDate: string, today: string): boolean {
+  return today > addDaysToDateString(exchangeDate, 90);
+}
+
 /** Poslední den, kdy osobní odkaz ještě platí. */
 export function lastLinkDay(exchangeDate: string): string {
   return addDaysToDateString(exchangeDate, GIFT_LINK_GRACE_DAYS);
