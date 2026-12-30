@@ -20,10 +20,14 @@ import { CHAPTER_SETTINGS_TEXTS as T, FEATURE_LABELS, settingsConfirmTexts } fro
  * žádné `router.refresh()` (LL-017), stav drží komponenta.
  */
 
-const FEATURE_FIELDS: { key: FeatureKey; field: "mastermindEnabled" | "burzaEnabled" | "semaforEnabled" }[] = [
+const FEATURE_FIELDS: {
+  key: FeatureKey;
+  field: "mastermindEnabled" | "burzaEnabled" | "semaforEnabled" | "giftsEnabled";
+}[] = [
   { key: "mastermind", field: "mastermindEnabled" },
   { key: "burza", field: "burzaEnabled" },
   { key: "semafor", field: "semaforEnabled" },
+  { key: "gifts", field: "giftsEnabled" },
 ];
 
 const WEEKDAY_SELECT_OPTIONS = WEEKDAY_ORDER.map((d) => ({
@@ -55,6 +59,8 @@ export function ChapterSettingsForm({ initial }: { initial: ChapterSettings }) {
       if (!result.success) {
         setError(result.error);
         showToast("error", result.error);
+        // iter-054: odmítnuté vypnutí Ježíškování, přepínač musí ukazovat platný stav. Ostatní rozdělané změny zůstávají.
+        if (result.error === T.giftOpen) setDraft((d) => ({ ...d, giftsEnabled: true }));
         return;
       }
       const next = result.data?.settings ?? draft;
@@ -95,6 +101,7 @@ export function ChapterSettingsForm({ initial }: { initial: ChapterSettings }) {
           ))}
         </div>
         <p className="text-sm text-text-muted">{T.featuresHint}</p>
+        <p className="text-sm text-text-muted">{T.giftsHint}</p>
       </section>
 
       <section className="space-y-3">

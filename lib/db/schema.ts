@@ -244,6 +244,7 @@ export const chapterSettings = pgTable(
     mastermindEnabled: boolean("mastermind_enabled").notNull().default(true),
     burzaEnabled: boolean("burza_enabled").notNull().default(true),
     semaforEnabled: boolean("semafor_enabled").notNull().default(true),
+    giftsEnabled: boolean("gifts_enabled").notNull().default(false),
     meetingWeekday: smallint("meeting_weekday").notNull().default(4),
     meetingTime: time("meeting_time").notNull().default("07:30"),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

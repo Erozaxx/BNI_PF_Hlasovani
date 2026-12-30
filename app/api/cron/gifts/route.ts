@@ -1,6 +1,8 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getAppUrl } from "@/lib/auth/login-link";
+import { featureOff } from "@/lib/chapter/feature-guard";
+import { getActiveDraw } from "@/lib/db/queries/gifts";
 import { runGiftCron } from "@/lib/gifts/cron";
 
 /**
@@ -9,7 +11,7 @@ import { runGiftCron } from "@/lib/gifts/cron";
  * je záloha) a o tom, co se pošle, rozhoduje `planGiftMorning` z pražského času.
  * Handler je tenký obal nad `runGiftCron`; čas nejde přepsat parametrem
  * požadavku. Chráněno `CRON_SECRET` (konstantním časem). Odpověď nenese jména
- * ani adresy.
+ * ani adresy. Při vypnutém Ježíškování (Nastavení chapteru) se nic neposílá.
  */
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -36,6 +38,11 @@ async function handler(request: NextRequest) {
   console.log(`gifts cron: schedule=${request.headers.get("x-vercel-cron-schedule") ?? "n/a"}`);
 
   try {
+    if (await featureOff("gifts")) {
+      // Bez losování mlčí. Vypnuto a losování běží je nečekaný stav, cesta ven je zapnutí přepínače.
+      if (await getActiveDraw()) console.warn("gifts cron: část je vypnutá, ale losování běží");
+      return NextResponse.json({ worked: false, sent: 0, failed: 0, skipped: 0 });
+    }
     const result = await runGiftCron(new Date(), { appUrl: getAppUrl() });
     return NextResponse.json(result);
   } catch (err) {

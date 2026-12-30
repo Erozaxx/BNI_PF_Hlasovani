@@ -3,6 +3,8 @@ export const dynamic = "force-dynamic";
 import { requirePageSession } from "@/lib/auth/page-guard";
 import { can } from "@/lib/auth/permissions";
 import { Card } from "@/components/ui/Card";
+import { FeatureOff } from "@/components/chapter/FeatureOff";
+import { featureOff } from "@/lib/chapter/feature-guard";
 import { GiftAdminPanel, type GiftAdminState } from "@/components/gifts/GiftAdminPanel";
 import { GiftBox } from "@/components/gifts/GiftBox";
 import { getChapterSettings } from "@/lib/db/queries/chapter-settings";
@@ -14,7 +16,7 @@ import {
   type GiftDrawRow,
 } from "@/lib/db/queries/gifts";
 import { decideGiftAccess } from "@/lib/gifts/access";
-import { defaultExchangeDate, formatExchangeDay } from "@/lib/gifts/dates";
+import { defaultExchangeDate, formatExchangeDay, isPastSeason } from "@/lib/gifts/dates";
 import { buildReveal } from "@/lib/gifts/reveal";
 import { GIFT_DEFAULT_PRICE, GIFT_TEXTS, giftPageTitle } from "@/lib/gifts/texts";
 import { addDaysToDateString, pragueToday } from "@/lib/members/activity";
@@ -38,8 +40,11 @@ async function loadDraw(): Promise<GiftDrawRow | null> {
 
 export default async function GiftPage() {
   const session = await requirePageSession();
+  if (await featureOff("gifts")) return <FeatureOff canManageSettings={can(session, "chapter.settings")} />;
   const today = pragueToday();
-  const draw = await loadDraw();
+  let draw = await loadDraw();
+  // Loňské ukončené losování se nebere v potaz. `preparing` a `active` musí zůstat vidět kvůli zrušení a ukončení.
+  if (draw?.status === "closed" && isPastSeason(draw.exchangeDate, today)) draw = null;
   const canManage = can(session, "gifts.manage");
 
   // ── Část pro účastníka ─────────────────────────────────────

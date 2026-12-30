@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAuth, requirePermission } from "@/lib/auth/guards";
+import { featureOff } from "@/lib/chapter/feature-guard";
 import {
   closeDraw,
   deleteDraw,
@@ -46,6 +47,8 @@ async function resolveParticipant(rawVia: unknown): Promise<Resolved> {
   const parsed = viaSchema.safeParse(rawVia);
   if (!parsed.success) return { ok: false, error: GIFT_TEXTS.linkInvalid };
   const via = parsed.data;
+  // iter-054: vypnutá část nic nezapíše, ani přes odkaz, ani přes session.
+  if (await featureOff("gifts")) return { ok: false, error: GIFT_TEXTS.ended };
 
   if (via.kind === "token") {
     const verdict = await verifyGiftToken(via.token, await currentClientIp());
@@ -112,6 +115,11 @@ function revalidateGifts() {
     // Revalidace nesmí shodit akci po úspěšném zápisu.
   }
 }
+
+/*
+ * iter-054: zrušení a ukončení jsou ZÁMĚRNĚ bez guardu vypnuté části. Jen
+ * uklízejí, maily neposílají a musí fungovat vždy.
+ */
 
 /** Zrušení losování (i ve stavu `preparing`): kaskáda smaže páry, odkazy i záznamy mailů. */
 export async function cancelGiftDrawAction(): Promise<ActionResult> {
